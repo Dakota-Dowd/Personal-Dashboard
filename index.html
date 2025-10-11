@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reflection Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="header card">
+      <div class="datetime">
+        <div id="greeting" class="greeting">Good morning</div>
+        <div id="now" class="now">--:--</div>
+      </div>
+      <div class="quote card small" id="quote">"Be the change you wish to see."</div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab dashboard" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="spiritual">Spiritual</button>
+      <button class="tab" data-tab="physical">Physical</button>
+      <button class="tab" data-tab="professional">Professional</button>
+      <button class="tab" data-tab="social">Social</button>
+      <button class="tab" data-tab="financial">Financial</button>
+    </nav>
+
+    <div class="content-wrapper">
+      <main class="main">
+      <section id="dashboard" class="tab-content card">
+        <h2>Dashboard</h2>
+        <div class="dashboard-grid">
+          <div class="dashboard-top">
+            <div class="card">
+              <h3>Net Worth</h3>
+              <div class="nw-stats"><span id="dash-nw-change">No data</span></div>
+              <canvas id="dash-nw-chart" height="160"></canvas>
+            </div>
+            <div class="card goals-pie">
+              <h3 style="position:absolute;left:18px;top:12px;margin:0;font-size:14px;">Goals</h3>
+              <canvas id="goals-pie-chart" width="200" height="200"></canvas>
+            </div>
+          </div>
+          <div class="dashboard-bottom card sheet-embed">
+            <h3>Notes (Google Sheet)</h3>
+            <iframe src="https://docs.google.com/spreadsheets/d/e/2PACX-1vSuc52m5cxOYTrE5hPh4kYdyCTKNK9Y3Tn8z40oRFcKMu0NglhHhVqf4LhI-knQvWOlX7YSvaKr_yAq/pubhtml?gid=0&amp;single=true&amp;widget=true&amp;headers=false"></iframe>
+          </div>
+        </div>
+      </section>
+      <section id="spiritual" class="tab-content card">
+        <h2>Spiritual</h2>
+        <label>Identity
+          <input type="text" data-key="spiritual_identity" placeholder="Who do you want to be?">
+        </label>
+        <label>System
+          <input type="text" data-key="spiritual_system" placeholder="How would ____ act?">
+        </label>
+        <label>Goals
+          <input type="text" data-key="spiritual_goals" placeholder="What is the outcome you hope for?">
+        </label>
+      </section>
+
+      <section id="physical" class="tab-content card">
+        <h2>Physical</h2>
+        <label>Identity
+          <input type="text" data-key="physical_identity" placeholder="Who do you want to be?">
+        </label>
+        <label>System
+          <input type="text" data-key="physical_system" placeholder="How would ____ act?">
+        </label>
+        <label>Goals
+          <input type="text" data-key="physical_goals" placeholder="What is the outcome you hope for?">
+        </label>
+      </section>
+
+      <section id="professional" class="tab-content card">
+        <h2>Professional</h2>
+        <label>Identity
+          <input type="text" data-key="professional_identity" placeholder="Who do you want to be?">
+        </label>
+        <label>System
+          <input type="text" data-key="professional_system" placeholder="How would ____ act?">
+        </label>
+        <label>Goals
+          <input type="text" data-key="professional_goals" placeholder="What is the outcome you hope for?">
+        </label>
+      </section>
+
+      <section id="social" class="tab-content card">
+        <h2>Social</h2>
+        <label>Identity
+          <input type="text" data-key="social_identity" placeholder="Who do you want to be?">
+        </label>
+        <label>System
+          <input type="text" data-key="social_system" placeholder="How would ____ act?">
+        </label>
+        <label>Goals
+          <input type="text" data-key="social_goals" placeholder="What is the outcome you hope for?">
+        </label>
+      </section>
+
+      <section id="financial" class="tab-content card">
+        <h2>Financial</h2>
+        <div class="financial-grid">
+          <div class="networth card small">
+            <h3>Net Worth Tracker</h3>
+            <label>Date
+              <input type="date" id="nw-date">
+            </label>
+            <label>Net Worth ($)
+              <input type="number" id="nw-value" step="0.01" placeholder="0.00">
+            </label>
+            <div class="nw-actions">
+              <button id="add-nw">Add Data Point</button>
+              <button id="export-csv">Export to CSV</button>
+            </div>
+            <div class="nw-stats">
+              <span id="nw-change">No data</span>
+            </div>
+            <canvas id="nw-chart" height="120"></canvas>
+          </div>
+
+          <div class="budget card small">
+            <h3>Budget</h3>
+            <label>Weekly Budget Goal ($)
+              <input type="number" id="budget-goal" data-key="budget_goal" step="0.01" placeholder="0.00">
+            </label>
+            <label>Current Week Spending ($)
+              <input type="number" id="budget-spent" data-key="budget_spent" step="0.01" placeholder="0.00">
+            </label>
+            <div class="budget-progress">
+              <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="budget-fill" style="width:0%"></div>
+              </div>
+              <div class="progress-text" id="budget-text">0% used</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="weekly" class="tab-content reflections card">
+        <h3>Weekly Reflections</h3>
+        <textarea id="reflections" placeholder="Write your weekly reflections here..."></textarea>
+      </section>
+
+      </main>
+
+      <aside class="calendar-sidebar card">
+        <h3>Calendar</h3>
+        <iframe src="https://calendar.google.com/calendar/embed?src=jmdowd2020%40gmail.com&ctz=America%2FNew_York&mode=AGENDA&showTitle=0&showNav=0&showDate=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0" style="border:0;width:100%;height:540px;border-radius:14px;" frameborder="0" scrolling="no"></iframe>
+      </aside>
+
+    </div>
+
+    <footer class="footer">
+      <small>Reflection Dashboard — distraction-free</small>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
