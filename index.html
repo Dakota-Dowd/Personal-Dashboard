@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Reflection Dashboard</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
 </head>
 <body>
   <div class="container">
@@ -18,130 +18,84 @@
     </header>
 
     <nav class="tabs" role="tablist">
-      <button class="tab dashboard" data-tab="dashboard">Dashboard</button>
-      <button class="tab" data-tab="spiritual">Spiritual</button>
-      <button class="tab" data-tab="physical">Physical</button>
-      <button class="tab" data-tab="professional">Professional</button>
-      <button class="tab" data-tab="social">Social</button>
-      <button class="tab" data-tab="financial">Financial</button>
+      <button class="tab dashboard" data-tab="dashboard"><strong>Dashboard</strong></button>
+      <button class="tab" data-tab="day">Day</button>
+      <button class="tab" data-tab="week">Week</button>
+      <button class="tab" data-tab="quarter">Quarter</button>
     </nav>
 
     <div class="content-wrapper">
       <main class="main">
+      <!-- Dashboard Tab -->
       <section id="dashboard" class="tab-content card">
         <h2>Dashboard</h2>
-        <div class="dashboard-grid">
-          <div class="dashboard-top">
-            <div class="card">
-              <h3>Net Worth</h3>
-              <div class="nw-stats"><span id="dash-nw-change">No data</span></div>
-              <canvas id="dash-nw-chart" height="160"></canvas>
-            </div>
-            <div class="card goals-pie">
-              <h3 style="position:absolute;left:18px;top:12px;margin:0;font-size:14px;">Goals</h3>
-              <canvas id="goals-pie-chart" width="200" height="200"></canvas>
-            </div>
-          </div>
-          <div class="dashboard-bottom card sheet-embed">
-            <h3>Notes (Google Sheet)</h3>
-            <iframe src="https://docs.google.com/spreadsheets/d/e/2PACX-1vSuc52m5cxOYTrE5hPh4kYdyCTKNK9Y3Tn8z40oRFcKMu0NglhHhVqf4LhI-knQvWOlX7YSvaKr_yAq/pubhtml?gid=0&amp;single=true&amp;widget=true&amp;headers=false"></iframe>
-          </div>
-        </div>
-      </section>
-      <section id="spiritual" class="tab-content card">
-        <h2>Spiritual</h2>
-        <label>Identity
-          <input type="text" data-key="spiritual_identity" placeholder="Who do you want to be?">
-        </label>
-        <label>System
-          <input type="text" data-key="spiritual_system" placeholder="How would ____ act?">
-        </label>
-        <label>Goals
-          <input type="text" data-key="spiritual_goals" placeholder="What is the outcome you hope for?">
-        </label>
-      </section>
-
-      <section id="physical" class="tab-content card">
-        <h2>Physical</h2>
-        <label>Identity
-          <input type="text" data-key="physical_identity" placeholder="Who do you want to be?">
-        </label>
-        <label>System
-          <input type="text" data-key="physical_system" placeholder="How would ____ act?">
-        </label>
-        <label>Goals
-          <input type="text" data-key="physical_goals" placeholder="What is the outcome you hope for?">
-        </label>
-      </section>
-
-      <section id="professional" class="tab-content card">
-        <h2>Professional</h2>
-        <label>Identity
-          <input type="text" data-key="professional_identity" placeholder="Who do you want to be?">
-        </label>
-        <label>System
-          <input type="text" data-key="professional_system" placeholder="How would ____ act?">
-        </label>
-        <label>Goals
-          <input type="text" data-key="professional_goals" placeholder="What is the outcome you hope for?">
-        </label>
-      </section>
-
-      <section id="social" class="tab-content card">
-        <h2>Social</h2>
-        <label>Identity
-          <input type="text" data-key="social_identity" placeholder="Who do you want to be?">
-        </label>
-        <label>System
-          <input type="text" data-key="social_system" placeholder="How would ____ act?">
-        </label>
-        <label>Goals
-          <input type="text" data-key="social_goals" placeholder="What is the outcome you hope for?">
-        </label>
-      </section>
-
-      <section id="financial" class="tab-content card">
-        <h2>Financial</h2>
-        <div class="financial-grid">
-          <div class="networth card small">
-            <h3>Net Worth Tracker</h3>
-            <label>Date
-              <input type="date" id="nw-date">
-            </label>
-            <label>Net Worth ($)
-              <input type="number" id="nw-value" step="0.01" placeholder="0.00">
-            </label>
-            <div class="nw-actions">
-              <button id="add-nw">Add Data Point</button>
-              <button id="export-csv">Export to CSV</button>
-            </div>
-            <div class="nw-stats">
-              <span id="nw-change">No data</span>
-            </div>
-            <canvas id="nw-chart" height="120"></canvas>
-          </div>
-
-          <div class="budget card small">
-            <h3>Budget</h3>
-            <label>Weekly Budget Goal ($)
-              <input type="number" id="budget-goal" data-key="budget_goal" step="0.01" placeholder="0.00">
-            </label>
-            <label>Current Week Spending ($)
-              <input type="number" id="budget-spent" data-key="budget_spent" step="0.01" placeholder="0.00">
-            </label>
-            <div class="budget-progress">
-              <div class="progress-bar-bg">
-                <div class="progress-bar-fill" id="budget-fill" style="width:0%"></div>
+        <div class="dashboard-vertical">
+          <!-- Net Worth Tracker - Local Input with Chart -->
+          <div class="networth card">
+            <div class="nw-header">
+              <h3>Net Worth Tracker</h3>
+              <div class="nw-reveal-toggle">
+                <label for="reveal-nw">Reveal Net Worth</label>
+                <input type="checkbox" id="reveal-nw">
               </div>
-              <div class="progress-text" id="budget-text">0% used</div>
             </div>
+            <div class="nw-content" id="nw-content">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                <label>Date
+                  <input type="date" id="nw-date">
+                </label>
+                <label>Net Worth ($)
+                  <input type="number" id="nw-value" step="0.01" placeholder="50000.00">
+                </label>
+              </div>
+              <div class="nw-actions">
+                <button id="add-nw">Add Data Point</button>
+                <button id="export-csv">Export to CSV</button>
+              </div>
+              <div class="nw-stats" style="margin:12px 0;">
+                <span id="nw-change">No data yet - add your first data point above</span>
+              </div>
+              <div style="height:300px;position:relative;">
+                <canvas id="nw-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Goals Pie Chart (full width) -->
+          <div class="card goals-pie-full">
+            <h3>Goals Tracker</h3>
+            <div style="height:300px;display:flex;align-items:center;justify-content:center;">
+              <canvas id="goals-pie-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Google Sheet Embed (full width) - NOW EDITABLE! -->
+          <div class="card sheet-embed">
+            <h3>Notes / Data Backup (Google Sheet)</h3>
+            <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">
+              ✏️ Click in the sheet below to edit directly! Data saves automatically to Google Drive.
+            </p>
+            <iframe src="https://docs.google.com/spreadsheets/d/1EvJXcNCbLcK9PxF3HsVdgb731RSIvYmxMY8XKBMDlDM/edit?rm=minimal&embedded=true" style="width:100%;height:600px;border:1px solid #e5e7eb;border-radius:12px;"></iframe>
           </div>
         </div>
       </section>
 
-      <section id="weekly" class="tab-content reflections card">
-        <h3>Weekly Reflections</h3>
-        <textarea id="reflections" placeholder="Write your weekly reflections here..."></textarea>
+      <!-- Day Tab (empty for now) -->
+      <section id="day" class="tab-content card">
+        <h2>Day</h2>
+        <!-- Content to be added later -->
+      </section>
+
+      <!-- Week Tab (empty for now) -->
+      <section id="week" class="tab-content card">
+        <h2>Week</h2>
+        <!-- Content to be added later -->
+      </section>
+
+      <!-- Quarter Tab (empty for now) -->
+      <section id="quarter" class="tab-content card">
+        <h2>Quarter</h2>
+        <!-- Content to be added later -->
       </section>
 
       </main>

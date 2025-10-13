@@ -32,7 +32,50 @@ body{
 .calendar-sidebar h3{margin-top:0;margin-bottom:12px}
 .calendar-sidebar iframe{border:0;width:100%;height:540px;border-radius:14px}
 
-/* Dashboard specific layout */
+/* Dashboard specific layout - vertical stacking */
+.dashboard-vertical{display:grid;gap:18px}
+
+/* Net Worth Tracker - full width with blur toggle */
+.nw-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.nw-header h3{margin:0}
+.nw-reveal-toggle{display:flex;align-items:center;gap:8px}
+.nw-reveal-toggle label{
+  font-size:13px;
+  color:#334155;
+  margin:0;
+  cursor:pointer;
+  user-select:none;
+}
+.nw-reveal-toggle input[type="checkbox"]{
+  width:auto;
+  margin:0;
+  cursor:pointer;
+}
+
+/* Blur effect when checkbox is unchecked */
+.nw-content.blurred{
+  filter:blur(8px);
+  pointer-events:none;
+  user-select:none;
+}
+
+/* Goals pie chart - full width */
+.goals-pie-full{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:24px;
+}
+.goals-pie-full h3{
+  margin:0 0 18px 0;
+  align-self:flex-start;
+}
+.goals-pie-full canvas{
+  max-width:300px;
+  max-height:300px;
+}
+
+/* Old dashboard grid styles (kept for compatibility) */
 .dashboard-grid{display:grid;gap:14px}
 .dashboard-top{display:grid;grid-template-columns:1fr 330px;gap:14px}
 .dashboard-bottom{display:block}
@@ -63,7 +106,7 @@ textarea{min-height:160px;resize:vertical}
 /* Ensure chart has a stable container height so it doesn't blow up or disappear */
 #nw-chart{
   width:100% !important;
-  height:180px !important;
+  height:240px !important;
   max-height:320px;
   display:block;
 }
@@ -75,17 +118,14 @@ textarea{min-height:160px;resize:vertical}
   display:block;
 }
 
-/* Dashboard specific layout */
-.dashboard-grid{display:grid;gap:14px}
-.dashboard-top{display:grid;grid-template-columns:1fr 330px;gap:14px}
-.dashboard-bottom{display:block}
 .dashboard-calendar{display:block;padding:18px}
 .dashboard-calendar h3{margin-top:0}
 .calendar-embed{width:100%}
 .calendar-embed iframe{width:100%;height:420px;border-radius:12px;box-shadow:0 10px 30px rgba(var(--blue),0.08)}
 .goals-pie.card{display:flex;align-items:center;justify-content:center;height:220px}
 .goals-pie canvas{max-width:100%;max-height:100%}
-.sheet-embed{padding:0;overflow:hidden}
+.sheet-embed{padding:18px}
+.sheet-embed h3{margin-top:0;margin-bottom:12px}
 .sheet-embed iframe{width:100%;height:360px;border:0;border-radius:var(--radius);box-shadow:0 10px 30px rgba(var(--blue),0.08)}
 .budget-progress{margin-top:12px}
 .progress-bar-bg{height:14px;background:linear-gradient(90deg,rgba(15,23,42,0.06),rgba(15,23,42,0.03));border-radius:10px;overflow:hidden}
