@@ -80,13 +80,42 @@
         </div>
       </section>
 
-      <!-- Day Tab (empty for now) -->
+      <!-- Day Tab -->
       <section id="day" class="tab-content card">
         <h2>Day</h2>
-        <!-- Content to be added later -->
+        
+        <!-- Clear Button at top -->
+        <button id="clear-day" style="margin-bottom:18px;padding:10px 20px;background:rgba(30,120,255,1);color:#fff;border:0;border-radius:12px;cursor:pointer;box-shadow:0 4px 12px rgba(30,120,255,0.3);font-weight:600;">
+          Clear Day
+        </button>
+        
+        <!-- Section 1: Brain Dump (Collapsible) -->
+        <div class="card" style="margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" id="brain-dump-header">
+            <h3 style="margin:0;">Brain Dump</h3>
+            <button id="brain-dump-toggle" style="background:transparent;border:0;font-size:20px;cursor:pointer;padding:4px;transition:transform 600ms ease;color:var(--text-primary);">
+              ▼
+            </button>
+          </div>
+          <div id="brain-dump-content" style="margin-top:12px;transition:all 600ms ease;overflow:hidden;">
+            <textarea data-key="day_brain_dump" placeholder="What is on your mind?&#10;What is distracting you?" style="width:100%;min-height:120px;padding:10px;border-radius:10px;border:1px solid var(--border);resize:vertical;font-size:14px;background:var(--input-bg);color:var(--text-primary);"></textarea>
+          </div>
+        </div>
+
+        <!-- Section 2: Priority -->
+        <div class="card" style="margin-bottom:18px;">
+          <h3>Priority</h3>
+          <input type="text" data-key="day_priority" placeholder="What is the most important thing you can do today?" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);font-size:14px;margin-top:8px;background:var(--input-bg);color:var(--text-primary);">
+        </div>
+
+        <!-- Section 3: Notes -->
+        <div class="card">
+          <h3>Notes</h3>
+          <textarea data-key="day_notes" style="width:100%;min-height:200px;padding:10px;border-radius:10px;border:1px solid var(--border);resize:vertical;font-size:14px;margin-top:8px;background:var(--input-bg);color:var(--text-primary);"></textarea>
+        </div>
       </section>
 
-      <!-- Week Tab (empty for now) -->
+      <!-- Week Tab -->
       <section id="week" class="tab-content card">
         <h2>Week</h2>
         
@@ -95,47 +124,68 @@
           Clear Week
         </button>
 
-        <!-- Top Section: Weekly Checklist -->
+        <!-- Section 1: Clean-Up -->
         <div class="card" style="margin-bottom:18px;">
-          <h3>Weekly Checklist</h3>
+          <h3>Clean-Up</h3>
           <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
-            <label style="display:flex;align-items:flex-start;cursor:pointer;">
-              <input type="checkbox" id="week-quarterly-check" data-key="week_quarterly_check" style="margin-right:8px;margin-top:3px;cursor:pointer;width:18px;height:18px;">
-              <span>Quarterly goal progress check</span>
-            </label>
-            <textarea id="week-quarterly-notes" data-key="week_quarterly_notes" placeholder="How did this week go?" style="width:100%;min-height:80px;padding:10px;border-radius:10px;border:1px solid rgba(16,24,40,0.12);resize:vertical;font-size:14px;"></textarea>
-            
             <label style="display:flex;align-items:center;cursor:pointer;">
-              <input type="checkbox" id="week-calendar-check" data-key="week_calendar_check" style="margin-right:8px;cursor:pointer;width:18px;height:18px;">
-              <span>Reviewed calendar</span>
+              <input type="checkbox" data-key="week_cleanup_backlog" style="margin-right:8px;cursor:pointer;width:18px;height:18px;">
+              <span>Move old tasks to backlog</span>
             </label>
             
             <label style="display:flex;align-items:center;cursor:pointer;">
-              <input type="checkbox" id="week-tasks-check" data-key="week_tasks_check" style="margin-right:8px;cursor:pointer;width:18px;height:18px;">
-              <span>Tasks updated</span>
-            </label>
-            
-            <label style="display:flex;align-items:center;cursor:pointer;">
-              <input type="checkbox" id="week-financial-check" data-key="week_financial_check" style="margin-right:8px;cursor:pointer;width:18px;height:18px;">
-              <span>Financial check-in</span>
+              <input type="checkbox" data-key="week_cleanup_minddump" style="margin-right:8px;cursor:pointer;width:18px;height:18px;">
+              <span>Mind Dump: Write down any tasks that come to mind in backlog</span>
             </label>
           </div>
         </div>
 
-        <!-- Middle Section: Structured Planning -->
+        <!-- Section 2: Review -->
         <div class="card" style="margin-bottom:18px;">
-          <h3>Structured Planning</h3>
-          <label style="display:block;margin-top:12px;">Homework due this week:
-            <textarea id="week-homework" data-key="week_homework" placeholder="• Assignment 1&#10;• Project deadline&#10;• Reading chapters..." style="width:100%;min-height:120px;padding:10px;border-radius:10px;border:1px solid rgba(16,24,40,0.12);resize:vertical;font-size:14px;margin-top:6px;"></textarea>
-          </label>
+          <h3>Review</h3>
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" data-key="week_review_wentwell_check" style="cursor:pointer;width:18px;height:18px;flex-shrink:0;">
+              <input type="text" data-key="week_review_wentwell" placeholder="What went well? Why?" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);font-size:14px;background:var(--input-bg);color:var(--text-primary);">
+            </div>
+            
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" data-key="week_review_didnt_check" style="cursor:pointer;width:18px;height:18px;flex-shrink:0;">
+              <input type="text" data-key="week_review_didnt" placeholder="What didn't? Why not?" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);font-size:14px;background:var(--input-bg);color:var(--text-primary);">
+            </div>
+            
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" data-key="week_review_quarterly_check" style="cursor:pointer;width:18px;height:18px;flex-shrink:0;">
+              <input type="text" data-key="week_review_quarterly" placeholder="Quarterly Plan" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);font-size:14px;background:var(--input-bg);color:var(--text-primary);">
+            </div>
+          </div>
         </div>
 
-        <!-- Bottom Section: Free-form Reflection -->
+        <!-- Section 3: Plan -->
+        <div class="card" style="margin-bottom:18px;">
+          <h3>Plan</h3>
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+            <label style="display:flex;align-items:center;cursor:pointer;">
+              <input type="checkbox" data-key="week_plan_calendar" style="margin-right:8px;cursor:pointer;width:18px;height:18px;">
+              <span>Review this week's calendar</span>
+            </label>
+            
+            <label style="display:flex;align-items:center;cursor:pointer;">
+              <input type="checkbox" data-key="week_plan_tasks" style="margin-right:8px;cursor:pointer;width:18px;height:18px;">
+              <span>Add tasks to week</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Section 4: Dream -->
         <div class="card">
-          <h3>Free-form Reflection</h3>
-          <label style="display:block;margin-top:12px;">Weekly reflection notes:
-            <textarea id="week-reflection" data-key="week_reflection" placeholder="What went well this week? What could be improved? Key learnings..." style="width:100%;min-height:180px;padding:10px;border-radius:10px;border:1px solid rgba(16,24,40,0.12);resize:vertical;font-size:14px;margin-top:6px;"></textarea>
-          </label>
+          <h3>Dream</h3>
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" data-key="week_dream_check" style="cursor:pointer;width:18px;height:18px;flex-shrink:0;">
+              <input type="text" data-key="week_dream" placeholder="What would I do if I had the time? What am I excited about?" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);font-size:14px;background:var(--input-bg);color:var(--text-primary);">
+            </div>
+          </div>
         </div>
       </section>
 
@@ -150,6 +200,9 @@
       </main>
 
       <aside class="calendar-sidebar card">
+        <button id="dark-mode-toggle" style="width:100%;margin-bottom:12px;padding:10px;background:rgba(30,120,255,1);color:#fff;border:0;border-radius:10px;cursor:pointer;box-shadow:0 4px 12px rgba(30,120,255,0.3);font-weight:600;font-size:14px;">
+          🌙 Toggle Dark Mode
+        </button>
         <h3>Calendar</h3>
         <iframe src="https://calendar.google.com/calendar/embed?src=jmdowd2020%40gmail.com&ctz=America%2FDenver&mode=AGENDA&showTitle=0&showNav=0&showDate=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0" style="border:0;width:100%;height:540px;border-radius:14px;" frameborder="0" scrolling="no"></iframe>
       </aside>
@@ -161,6 +214,7 @@
     </footer>
   </div>
 
+  <script src="quotes.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

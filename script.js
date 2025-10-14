@@ -1,10 +1,3 @@
-// Quote array placeholder (user will replace or we can set later)
-const QUOTES = [
- "We do not rise to the level of our goals. We fall to the level of our systems. -James Clear",
- "Ask yourself: Who is the type of person who could get the kind of outcome I want? -James Clear",
- "You can walk on water and your haters will say it’s because you can’t swim. - David Goggins"
-];
-
 // Helpers for localStorage
 const LS = {
   get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback } },
@@ -402,16 +395,20 @@ Array.from(document.querySelectorAll('.tab')).forEach(el=> el.addEventListener('
 const clearWeekBtn = document.getElementById('clear-week');
 if (clearWeekBtn) {
   clearWeekBtn.addEventListener('click', () => {
-    if (confirm('Clear all Week tab data? This will uncheck all boxes and clear all text areas.')) {
+    if (confirm('Clear all Week tab data? This will uncheck all boxes and clear all text inputs.')) {
       // Set flag to prevent auto-save
       isClearing = true;
       
-      // Clear checkboxes
+      // Clear all checkboxes
       const weekCheckboxes = [
-        'week_quarterly_check',
-        'week_calendar_check', 
-        'week_tasks_check',
-        'week_financial_check'
+        'week_cleanup_backlog',
+        'week_cleanup_minddump',
+        'week_review_wentwell_check',
+        'week_review_didnt_check',
+        'week_review_quarterly_check',
+        'week_plan_calendar',
+        'week_plan_tasks',
+        'week_dream_check'
       ];
       
       weekCheckboxes.forEach(key => {
@@ -420,17 +417,18 @@ if (clearWeekBtn) {
         if (checkbox) checkbox.checked = false;
       });
       
-      // Clear textareas
-      const weekTextareas = [
-        'week_quarterly_notes',
-        'week_homework',
-        'week_reflection'
+      // Clear all text inputs
+      const weekTextInputs = [
+        'week_review_wentwell',
+        'week_review_didnt',
+        'week_review_quarterly',
+        'week_dream'
       ];
       
-      weekTextareas.forEach(key => {
+      weekTextInputs.forEach(key => {
         localStorage.removeItem(key);
-        const textarea = document.querySelector(`[data-key="${key}"]`);
-        if (textarea) textarea.value = '';
+        const input = document.querySelector(`[data-key="${key}"]`);
+        if (input) input.value = '';
       });
       
       // Reset flag after a short delay
@@ -439,6 +437,106 @@ if (clearWeekBtn) {
       }, 100);
       
       console.log('Week tab cleared');
+    }
+  });
+}
+
+// Day Tab - Brain Dump Collapsible
+const brainDumpHeader = document.getElementById('brain-dump-header');
+const brainDumpToggle = document.getElementById('brain-dump-toggle');
+const brainDumpContent = document.getElementById('brain-dump-content');
+
+if (brainDumpHeader && brainDumpToggle && brainDumpContent) {
+  // Load saved collapsed state (default: expanded = false/not collapsed)
+  const isCollapsed = LS.get('day_brain_dump_collapsed', false);
+  
+  if (isCollapsed) {
+    brainDumpContent.style.maxHeight = '0';
+    brainDumpContent.style.marginTop = '0';
+    brainDumpContent.style.opacity = '0';
+    brainDumpToggle.style.transform = 'rotate(-90deg)';
+    brainDumpToggle.textContent = '▶';
+  } else {
+    brainDumpContent.style.maxHeight = '500px';
+    brainDumpContent.style.marginTop = '12px';
+    brainDumpContent.style.opacity = '1';
+  }
+  
+  // Toggle collapse on header click
+  brainDumpHeader.addEventListener('click', () => {
+    const currentlyCollapsed = brainDumpContent.style.maxHeight === '0px';
+    
+    if (currentlyCollapsed) {
+      // Expand
+      brainDumpContent.style.maxHeight = '500px';
+      brainDumpContent.style.marginTop = '12px';
+      brainDumpContent.style.opacity = '1';
+      brainDumpToggle.style.transform = 'rotate(0deg)';
+      brainDumpToggle.textContent = '▼';
+      LS.set('day_brain_dump_collapsed', false);
+    } else {
+      // Collapse
+      brainDumpContent.style.maxHeight = '0';
+      brainDumpContent.style.marginTop = '0';
+      brainDumpContent.style.opacity = '0';
+      brainDumpToggle.style.transform = 'rotate(-90deg)';
+      brainDumpToggle.textContent = '▶';
+      LS.set('day_brain_dump_collapsed', true);
+    }
+  });
+}
+
+// Day Tab - Clear Day Button
+const clearDayBtn = document.getElementById('clear-day');
+if (clearDayBtn) {
+  clearDayBtn.addEventListener('click', () => {
+    if (confirm('Clear all Day tab data? This will clear all text fields.')) {
+      // Set flag to prevent auto-save
+      isClearing = true;
+      
+      // Clear all Day tab text fields
+      const dayFields = [
+        'day_brain_dump',
+        'day_priority',
+        'day_notes'
+      ];
+      
+      dayFields.forEach(key => {
+        localStorage.removeItem(key);
+        const field = document.querySelector(`[data-key="${key}"]`);
+        if (field) field.value = '';
+      });
+      
+      // Reset flag after a short delay
+      setTimeout(() => {
+        isClearing = false;
+      }, 100);
+      
+      console.log('Day tab cleared');
+    }
+  });
+}
+
+// Dark Mode Toggle
+const darkModeToggle = document.getElementById('dark-mode-toggle');
+if (darkModeToggle) {
+  // Load saved dark mode preference
+  const isDarkMode = LS.get('dark_mode', false);
+  if (isDarkMode) {
+    document.body.classList.add('dark-mode');
+    darkModeToggle.textContent = '☀️ Toggle Light Mode';
+  }
+  
+  // Toggle dark mode on button click
+  darkModeToggle.addEventListener('click', () => {
+    const isCurrentlyDark = document.body.classList.toggle('dark-mode');
+    LS.set('dark_mode', isCurrentlyDark);
+    
+    // Update button text
+    if (isCurrentlyDark) {
+      darkModeToggle.textContent = '☀️ Toggle Light Mode';
+    } else {
+      darkModeToggle.textContent = '🌙 Toggle Dark Mode';
     }
   });
 }

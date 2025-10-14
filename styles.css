@@ -3,25 +3,49 @@
   --card:#fff;
   --blue: 30,120,255;
   --radius:14px;
+  --text-primary: #0b1220;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --border: rgba(16,24,40,0.12);
+  --input-bg: #fff;
 }
+
+/* Dark mode variables */
+body.dark-mode {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border: rgba(255,255,255,0.1);
+  --input-bg: #334155;
+}
+
 *{box-sizing:border-box}
 html,body,#root{height:100%}
 body{
   margin:0;
   font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
   background:var(--bg);
-  color:#0b1220;
+  color:var(--text-primary);
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale;
   padding:28px;
+  transition: background 300ms ease, color 300ms ease;
 }
 .container{max-width:1400px;margin:0 auto}
 .card{
   background:var(--card);
+  transition: background 300ms ease;
   border-radius:var(--radius);
   padding:18px;
   box-shadow: 0 10px 30px rgba(var(--blue),0.12), 0 2px 6px rgba(12,15,20,0.04);
   transition:all 240ms cubic-bezier(.2,.9,.2,1);
+}
+
+/* Typography */
+h2, h3 {
+  color: var(--text-primary);
 }
 
 /* Two-column layout: 70% main / 30% calendar */
@@ -83,11 +107,11 @@ body{
 
 .header{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
 .header .datetime{display:flex;flex-direction:column}
-.greeting{font-size:18px;color:#0b1220;font-weight:600}
-.now{font-size:13px;color:#5e6d80}
+.greeting{font-size:18px;color:var(--text-primary);font-weight:600}
+.now{font-size:13px;color:var(--text-muted)}
 .quote.small{max-width:420px}
 .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
-.tab{background:transparent;border:0;padding:10px 14px;border-radius:12px;color:#1b2430;font-weight:600;cursor:pointer}
+.tab{background:transparent;border:0;padding:10px 14px;border-radius:12px;color:var(--text-primary);font-weight:600;cursor:pointer;transition:all 200ms ease}
 .tab:hover{background:rgba(var(--blue),0.06)}
 .tab.active{background:linear-gradient(180deg,rgba(var(--blue),0.06),rgba(var(--blue),0.03));box-shadow:0 6px 20px rgba(var(--blue),0.10)}
 .tab.dashboard{font-weight:800}
@@ -96,8 +120,18 @@ body{
 .tab-content.active{display:block}
 .financial-grid{display:grid;grid-template-columns:1fr;gap:12px}
 .networth h3,.budget h3{margin-top:0}
-label{display:block;font-size:13px;color:#334155;margin-top:8px}
-input[type=text],input[type=number],input[type=date],textarea{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(16,24,40,0.06);margin-top:6px;font-size:14px;background:transparent}
+label{display:block;font-size:13px;color:var(--text-secondary);margin-top:8px}
+input[type=text],input[type=number],input[type=date],textarea{
+  width:100%;
+  padding:10px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  margin-top:6px;
+  font-size:14px;
+  background:var(--input-bg);
+  color:var(--text-primary);
+  transition:all 200ms ease;
+}
 textarea{min-height:160px;resize:vertical}
 .nw-actions{display:flex;gap:8px;margin-top:10px}
 .nw-actions button{padding:8px 12px;border-radius:10px;border:0;background:rgba(var(--blue),1);color:#fff;cursor:pointer}
@@ -146,7 +180,7 @@ textarea{min-height:160px;resize:vertical}
   padding:28px;
   box-shadow: 0 14px 40px rgba(var(--blue),0.18), 0 4px 10px rgba(12,15,20,0.06);
 }
-.quarter-card h3{margin:0 0 14px 0;color:#0b1220;font-size:20px}
+.quarter-card h3{margin:0 0 14px 0;color:var(--text-primary);font-size:20px}
 .quarter-card.current h3{font-size:24px;margin-bottom:18px}
 .quarter-card input[type="text"]{
   width:100%;
