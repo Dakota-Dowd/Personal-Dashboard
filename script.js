@@ -1096,60 +1096,207 @@ if (document.readyState === 'loading') {
   initPlannerTab();
 }
 
-// Global Class Management Buttons
-const addClassBtn = document.getElementById('add-class-btn');
-const manageClassesBtn = document.getElementById('manage-classes-btn');
+// Planner Settings Dropdown and Popups
+const plannerSettingsBtn = document.getElementById('planner-settings-btn');
+const plannerSettingsDropdown = document.getElementById('planner-settings-dropdown');
 const classesKey = 'homework_classes';
 
-if (addClassBtn) {
-  addClassBtn.addEventListener('click', () => {
-    const className = prompt('Enter class name:');
-    if (className && className.trim()) {
+// Toggle dropdown
+if (plannerSettingsBtn && plannerSettingsDropdown) {
+  plannerSettingsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isVisible = plannerSettingsDropdown.style.display === 'block';
+    plannerSettingsDropdown.style.display = isVisible ? 'none' : 'block';
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!plannerSettingsDropdown.contains(e.target) && e.target !== plannerSettingsBtn) {
+      plannerSettingsDropdown.style.display = 'none';
+    }
+  });
+}
+
+// Add Class Popup
+const addClassMenu = document.getElementById('add-class-menu');
+const addClassPopup = document.getElementById('add-class-popup');
+const addClassInput = document.getElementById('add-class-input');
+const addClassConfirm = document.getElementById('add-class-confirm');
+const addClassCancel = document.getElementById('add-class-cancel');
+
+if (addClassMenu && addClassPopup) {
+  addClassMenu.addEventListener('click', () => {
+    plannerSettingsDropdown.style.display = 'none';
+    addClassPopup.style.display = 'flex';
+    addClassInput.value = '';
+    addClassInput.focus();
+  });
+
+  addClassConfirm.addEventListener('click', () => {
+    const className = addClassInput.value.trim();
+    if (className) {
       let classes = LS.get(classesKey, []);
-      if (!classes.includes(className.trim())) {
-        classes.push(className.trim());
+      if (!classes.includes(className)) {
+        classes.push(className);
         LS.set(classesKey, classes);
-        // Refresh planner to update all dropdowns
         initPlannerTab();
+        addClassPopup.style.display = 'none';
       } else {
         alert('Class already exists!');
       }
     }
   });
+
+  addClassCancel.addEventListener('click', () => {
+    addClassPopup.style.display = 'none';
+  });
+
+  // Close on overlay click
+  addClassPopup.addEventListener('click', (e) => {
+    if (e.target === addClassPopup) {
+      addClassPopup.style.display = 'none';
+    }
+  });
 }
 
-if (manageClassesBtn) {
-  manageClassesBtn.addEventListener('click', () => {
-    let classes = LS.get(classesKey, []);
+// Remove Class Popup
+const removeClassMenu = document.getElementById('remove-class-menu');
+const removeClassPopup = document.getElementById('remove-class-popup');
+const removeClassList = document.getElementById('remove-class-list');
+const removeClassConfirm = document.getElementById('remove-class-confirm');
+const removeClassCancel = document.getElementById('remove-class-cancel');
+
+if (removeClassMenu && removeClassPopup) {
+  removeClassMenu.addEventListener('click', () => {
+    plannerSettingsDropdown.style.display = 'none';
+    const classes = LS.get(classesKey, []);
+    
     if (classes.length === 0) {
-      alert('No classes to manage. Add a class first using the + button.');
+      alert('No classes to remove');
       return;
     }
+
+    // Populate class list
+    removeClassList.innerHTML = '';
+    classes.forEach(className => {
+      const item = document.createElement('div');
+      item.className = 'class-item';
+      item.innerHTML = `
+        <input type="checkbox" value="${className}">
+        <span>${className}</span>
+      `;
+      removeClassList.appendChild(item);
+    });
+
+    removeClassPopup.style.display = 'flex';
+  });
+
+  removeClassConfirm.addEventListener('click', () => {
+    const checkboxes = removeClassList.querySelectorAll('input[type="checkbox"]:checked');
+    if (checkboxes.length === 0) {
+      alert('Please select at least one class to remove');
+      return;
+    }
+
+    const classesToRemove = Array.from(checkboxes).map(cb => cb.value);
     
-    const classToDelete = prompt('Enter class name to delete:\n\n' + classes.join('\n'));
-    if (classToDelete && classes.includes(classToDelete)) {
-      if (confirm(`Delete class "${classToDelete}"? This will unassign it from all homework items.`)) {
-        classes = classes.filter(c => c !== classToDelete);
-        LS.set(classesKey, classes);
-        
-        // Unassign from all homework items across all days
-        const storageKeys = Object.keys(localStorage);
-        storageKeys.forEach(key => {
-          if (key.includes('planner_') && key.endsWith('_homework')) {
-            let dayHomework = LS.get(key, []);
-            dayHomework = dayHomework.map(hw => {
-              if (hw.class === classToDelete) {
-                hw.class = null;
-              }
-              return hw;
-            });
-            LS.set(key, dayHomework);
-          }
-        });
-        
-        // Refresh planner to update all dropdowns
-        initPlannerTab();
-      }
+    if (confirm(`Remove ${classesToRemove.length} class(es)?`)) {
+      let classes = LS.get(classesKey, []);
+      classes = classes.filter(c => !classesToRemove.includes(c));
+      LS.set(classesKey, classes);
+
+      // Unassign from all homework items
+      const storageKeys = Object.keys(localStorage);
+      storageKeys.forEach(key => {
+        if (key.includes('planner_') && key.endsWith('_homework')) {
+          let dayHomework = LS.get(key, []);
+          dayHomework = dayHomework.map(hw => {
+            if (classesToRemove.includes(hw.class)) {
+              hw.class = null;
+            }
+            return hw;
+          });
+          LS.set(key, dayHomework);
+        }
+      });
+
+      initPlannerTab();
+      removeClassPopup.style.display = 'none';
+    }
+  });
+
+  removeClassCancel.addEventListener('click', () => {
+    removeClassPopup.style.display = 'none';
+  });
+
+  // Close on overlay click
+  removeClassPopup.addEventListener('click', (e) => {
+    if (e.target === removeClassPopup) {
+      removeClassPopup.style.display = 'none';
+    }
+  });
+}
+
+// Add Exam Popup
+const addExamMenu = document.getElementById('add-exam-menu');
+const addExamPopup = document.getElementById('add-exam-popup');
+const addExamName = document.getElementById('add-exam-name');
+const addExamStart = document.getElementById('add-exam-start');
+const addExamEnd = document.getElementById('add-exam-end');
+const addExamConfirm = document.getElementById('add-exam-confirm');
+const addExamCancel = document.getElementById('add-exam-cancel');
+
+if (addExamMenu && addExamPopup) {
+  addExamMenu.addEventListener('click', () => {
+    plannerSettingsDropdown.style.display = 'none';
+    addExamPopup.style.display = 'flex';
+    addExamName.value = '';
+    addExamStart.value = '';
+    addExamEnd.value = '';
+    addExamName.focus();
+  });
+
+  addExamConfirm.addEventListener('click', () => {
+    const examName = addExamName.value.trim();
+    const startDate = addExamStart.value;
+    const endDate = addExamEnd.value;
+
+    if (!examName) {
+      alert('Please enter an exam name');
+      return;
+    }
+
+    if (!startDate || !endDate) {
+      alert('Please select both start and end dates');
+      return;
+    }
+
+    if (new Date(endDate) < new Date(startDate)) {
+      alert('End date must be after start date');
+      return;
+    }
+
+    // Add exam to upcoming exams list in sidebar
+    const exams = LS.get('upcoming_exams', []);
+    exams.push({
+      name: examName,
+      openDate: startDate,
+      closeDate: endDate
+    });
+
+    LS.set('upcoming_exams', exams);
+    loadExams(); // Refresh the upcoming exams display
+    addExamPopup.style.display = 'none';
+  });
+
+  addExamCancel.addEventListener('click', () => {
+    addExamPopup.style.display = 'none';
+  });
+
+  // Close on overlay click
+  addExamPopup.addEventListener('click', (e) => {
+    if (e.target === addExamPopup) {
+      addExamPopup.style.display = 'none';
     }
   });
 }
@@ -1347,8 +1494,28 @@ if (clearDayBtn) {
   });
 }
 
-// Dark Mode Toggle
-const darkModeToggle = document.getElementById('dark-mode-toggle');
+// Settings Dropdown
+const settingsBtn = document.getElementById('settings-btn');
+const settingsDropdown = document.getElementById('settings-dropdown');
+
+if (settingsBtn && settingsDropdown) {
+  // Toggle dropdown on button click
+  settingsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isVisible = settingsDropdown.style.display === 'block';
+    settingsDropdown.style.display = isVisible ? 'none' : 'block';
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!settingsDropdown.contains(e.target) && e.target !== settingsBtn) {
+      settingsDropdown.style.display = 'none';
+    }
+  });
+}
+
+// Dark Mode Toggle (in settings dropdown)
+const darkModeToggle = document.getElementById('dark-mode-toggle-dropdown');
 console.log('Dark mode button found:', darkModeToggle);
 if (darkModeToggle) {
   // Load saved dark mode preference
@@ -1377,5 +1544,67 @@ if (darkModeToggle) {
   console.error('Dark mode button NOT found!');
 }
 
+// Upcoming Exams Management
+function loadExams() {
+  const examsList = document.getElementById('exams-list');
+  if (!examsList) return;
+  
+  const exams = LS.get('upcoming_exams', []);
+  
+  if (exams.length === 0) {
+    examsList.innerHTML = '<p style="color:var(--text-muted);font-size:13px;margin:0;">No upcoming exams</p>';
+    return;
+  }
+  
+  // Sort exams by open date
+  exams.sort((a, b) => new Date(a.openDate) - new Date(b.openDate));
+  
+  examsList.innerHTML = '';
+  
+  exams.forEach((exam, index) => {
+    const examItem = document.createElement('div');
+    examItem.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;';
+    
+    const examInfo = document.createElement('div');
+    examInfo.style.cssText = 'flex:1;';
+    
+    const examName = document.createElement('div');
+    examName.style.cssText = 'font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:4px;';
+    examName.textContent = exam.name;
+    
+    const examDates = document.createElement('div');
+    examDates.style.cssText = 'font-size:12px;color:var(--text-secondary);';
+    const openDate = new Date(exam.openDate);
+    const closeDate = new Date(exam.closeDate);
+    const openDay = openDate.toLocaleDateString('en-US', { weekday: 'short' });
+    const closeDay = closeDate.toLocaleDateString('en-US', { weekday: 'short' });
+    const openFormatted = openDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const closeFormatted = closeDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    examDates.textContent = `${openDay}, ${openFormatted} - ${closeDay}, ${closeFormatted}`;
+    
+    examInfo.appendChild(examName);
+    examInfo.appendChild(examDates);
+    
+    const deleteBtn = document.createElement('button');
+    deleteBtn.textContent = '×';
+    deleteBtn.style.cssText = 'background:transparent;border:0;color:var(--text-muted);font-size:24px;cursor:pointer;padding:0;width:24px;height:24px;line-height:1;';
+    deleteBtn.addEventListener('click', () => {
+      if (confirm(`Delete exam "${exam.name}"?`)) {
+        exams.splice(index, 1);
+        LS.set('upcoming_exams', exams);
+        loadExams();
+      }
+    });
+    
+    examItem.appendChild(examInfo);
+    examItem.appendChild(deleteBtn);
+    examsList.appendChild(examItem);
+  });
+}
+
+// Load exams on page load
+loadExams();
+
 // Done
 console.log('Reflection dashboard loaded');
+
