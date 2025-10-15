@@ -78,6 +78,572 @@ document.querySelectorAll('textarea[data-key]').forEach(textarea => {
   });
 });
 
+// Today's Assignments - Load from today's planner
+function loadTodaysAssignments() {
+  const assignmentsList = document.getElementById('todays-assignments-list');
+  if (!assignmentsList) return;
+  
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const day = today.getDate();
+  const dateKey = `planner_${year}_${month}_${day}_homework`;
+  
+  const todaysHomework = LS.get(dateKey, []);
+  
+  // Filter unchecked items
+  const uncheckedHomework = todaysHomework.filter(hw => !hw.checked);
+  
+  if (uncheckedHomework.length === 0) {
+    assignmentsList.innerHTML = '<p style="color:var(--text-muted);font-size:14px;margin:0;">No assignments for today! 🎉</p>';
+    return;
+  }
+  
+  assignmentsList.innerHTML = '';
+  
+  uncheckedHomework.forEach(hw => {
+    const item = document.createElement('div');
+    item.className = 'assignment-item';
+    
+    const text = document.createElement('span');
+    text.className = 'assignment-text';
+    text.textContent = hw.text || 'Untitled assignment';
+    
+    if (hw.class) {
+      const classTag = document.createElement('span');
+      classTag.className = 'assignment-class-tag';
+      classTag.textContent = hw.class;
+      item.appendChild(classTag);
+    }
+    
+    item.appendChild(text);
+    assignmentsList.appendChild(item);
+  });
+}
+
+// Load today's assignments on page load
+loadTodaysAssignments();
+
+// Workout PR Tracker
+const workoutPRData = {
+  pullup: LS.get('workout_pr_pullup', []),
+  bench: LS.get('workout_pr_bench', []),
+  legpress: LS.get('workout_pr_legpress', [])
+};
+
+let pullupChart, benchChart, legpressChart;
+
+function initWorkoutCharts() {
+  const pullupCanvas = document.getElementById('pullup-chart');
+  const benchCanvas = document.getElementById('bench-chart');
+  const legpressCanvas = document.getElementById('legpress-chart');
+  
+  if (!pullupCanvas || !benchCanvas || !legpressCanvas) return;
+  
+  const chartConfig = (data, label, unit) => ({
+    type: 'line',
+    data: {
+      labels: data.map(d => new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+      datasets: [{
+        label: label,
+        data: data.map(d => d.value),
+        borderColor: 'rgba(30,120,255,1)',
+        backgroundColor: 'rgba(30,120,255,0.1)',
+        borderWidth: 3,
+        tension: 0.3,
+        fill: true,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: 'rgba(30,120,255,1)'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (context) => `${context.parsed.y} ${unit}`
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: (value) => value + ' ' + unit
+          }
+        }
+      }
+    }
+  });
+  
+  // Destroy existing charts if they exist
+  if (pullupChart) pullupChart.destroy();
+  if (benchChart) benchChart.destroy();
+  if (legpressChart) legpressChart.destroy();
+  
+  // Create new charts
+  pullupChart = new Chart(pullupCanvas, chartConfig(workoutPRData.pullup, 'Pull Up PR', 'reps'));
+  benchChart = new Chart(benchCanvas, chartConfig(workoutPRData.bench, 'Bench Press PR', 'lbs'));
+  legpressChart = new Chart(legpressCanvas, chartConfig(workoutPRData.legpress, 'Leg Press PR', 'lbs'));
+  
+  // Update PR displays
+  document.getElementById('pullup-pr').textContent = workoutPRData.pullup.length > 0 
+    ? Math.max(...workoutPRData.pullup.map(d => d.value)) 
+    : '--';
+  document.getElementById('bench-pr').textContent = workoutPRData.bench.length > 0 
+    ? Math.max(...workoutPRData.bench.map(d => d.value)) 
+    : '--';
+  document.getElementById('legpress-pr').textContent = workoutPRData.legpress.length > 0 
+    ? Math.max(...workoutPRData.legpress.map(d => d.value)) 
+    : '--';
+}
+
+// Initialize workout charts
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initWorkoutCharts);
+} else {
+  initWorkoutCharts();
+}
+
+// Import Workout CSV
+const importWorkoutBtn = document.getElementById('import-workout-btn');
+const workoutCsvInput = document.getElementById('workout-csv-input');
+
+if (importWorkoutBtn && workoutCsvInput) {
+  importWorkoutBtn.addEventListener('click', () => {
+    workoutCsvInput.click();
+  });
+  
+  workoutCsvInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const csv = event.target.result;
+      parseWorkoutCSV(csv);
+    };
+    reader.readAsText(file);
+  });
+}
+
+function parseWorkoutCSV(csv) {
+  const lines = csv.split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+  
+  console.log('CSV Headers:', headers); // Debug log
+  
+  // Find column indices with flexible matching
+  const exerciseIndex = headers.findIndex(h => h.includes('exercise'));
+  const dateIndex = headers.findIndex(h => h.includes('start') || h.includes('date'));
+  const weightIndex = headers.findIndex(h => h.includes('weight'));
+  const repsIndex = headers.findIndex(h => h.includes('reps'));
+  
+  console.log('Column indices:', { exerciseIndex, dateIndex, weightIndex, repsIndex }); // Debug log
+  
+  if (exerciseIndex === -1 || dateIndex === -1) {
+    alert(`Invalid CSV format. Missing required columns.\nFound headers: ${headers.join(', ')}`);
+    return;
+  }
+  
+  // Track PRs by exercise
+  const newPRs = {
+    pullup: {},
+    bench: {},
+    legpress: {}
+  };
+  
+  let processedRows = 0;
+  
+  // Process each row
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    
+    // Handle CSV with quoted values
+    const cols = [];
+    let current = '';
+    let inQuotes = false;
+    
+    for (let char of line) {
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        cols.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    cols.push(current.trim()); // Push last column
+    
+    const exercise = cols[exerciseIndex]?.toLowerCase() || '';
+    const dateStr = cols[dateIndex];
+    const weight = parseFloat(cols[weightIndex]) || 0;
+    const reps = parseInt(cols[repsIndex]) || 0;
+    
+    if (!dateStr || !exercise) continue;
+    
+    const date = new Date(dateStr).toISOString().split('T')[0]; // YYYY-MM-DD format
+    
+    // Match exercises (case-insensitive, flexible)
+    if (exercise.includes('pull up') || exercise.includes('pullup')) {
+      if (reps > 0) {
+        if (!newPRs.pullup[date] || reps > newPRs.pullup[date]) {
+          newPRs.pullup[date] = reps;
+        }
+        processedRows++;
+      }
+    } else if (exercise.includes('isolateral') && exercise.includes('bench')) {
+      if (weight > 0) {
+        if (!newPRs.bench[date] || weight > newPRs.bench[date]) {
+          newPRs.bench[date] = weight;
+        }
+        processedRows++;
+      }
+    } else if (exercise.includes('leg press')) {
+      if (weight > 0) {
+        if (!newPRs.legpress[date] || weight > newPRs.legpress[date]) {
+          newPRs.legpress[date] = weight;
+        }
+        processedRows++;
+      }
+    }
+  }
+  
+  console.log('Processed rows:', processedRows);
+  console.log('New PRs:', newPRs);
+  
+  if (processedRows === 0) {
+    alert('No matching exercises found in CSV. Looking for: Pull Up, Isolateral Bench Press, Leg Press');
+    return;
+  }
+  
+  // Merge with existing data
+  function mergePRs(existing, newData) {
+    const merged = {};
+    
+    // Add existing data
+    existing.forEach(item => {
+      merged[item.date] = item.value;
+    });
+    
+    // Add/update with new data (only if it's a new PR for that date)
+    Object.keys(newData).forEach(date => {
+      if (!merged[date] || newData[date] > merged[date]) {
+        merged[date] = newData[date];
+      }
+    });
+    
+    // Convert back to array and sort by date
+    return Object.keys(merged)
+      .map(date => ({ date, value: merged[date] }))
+      .sort((a, b) => new Date(a.date) - new Date(b.date));
+  }
+  
+  workoutPRData.pullup = mergePRs(workoutPRData.pullup, newPRs.pullup);
+  workoutPRData.bench = mergePRs(workoutPRData.bench, newPRs.bench);
+  workoutPRData.legpress = mergePRs(workoutPRData.legpress, newPRs.legpress);
+  
+  // Save to localStorage
+  LS.set('workout_pr_pullup', workoutPRData.pullup);
+  LS.set('workout_pr_bench', workoutPRData.bench);
+  LS.set('workout_pr_legpress', workoutPRData.legpress);
+  
+  // Refresh charts
+  initWorkoutCharts();
+  
+  const totalPRs = Object.keys(newPRs.pullup).length + Object.keys(newPRs.bench).length + Object.keys(newPRs.legpress).length;
+  alert(`Workout data imported successfully!\nProcessed ${processedRows} rows\nFound ${totalPRs} PR dates`);
+  workoutCsvInput.value = ''; // Reset file input
+}
+
+// Export Workout PRs
+const exportWorkoutBtn = document.getElementById('export-workout-btn');
+if (exportWorkoutBtn) {
+  exportWorkoutBtn.addEventListener('click', () => {
+    const rows = [['Exercise', 'PR Value', 'Date']];
+    
+    workoutPRData.pullup.forEach(d => {
+      rows.push(['Pull Up', d.value + ' reps', d.date]);
+    });
+    
+    workoutPRData.bench.forEach(d => {
+      rows.push(['Isolateral Bench Press', d.value + ' lbs', d.date]);
+    });
+    
+    workoutPRData.legpress.forEach(d => {
+      rows.push(['Leg Press', d.value + ' lbs', d.date]);
+    });
+    
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'workout_prs.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
+// Manual PR Entry
+const addPullupBtn = document.getElementById('add-pullup-pr');
+const addBenchBtn = document.getElementById('add-bench-pr');
+const addLegpressBtn = document.getElementById('add-legpress-pr');
+
+if (addPullupBtn) {
+  addPullupBtn.addEventListener('click', () => {
+    const dateInput = document.getElementById('pullup-date');
+    const valueInput = document.getElementById('pullup-value');
+    
+    const date = dateInput.value;
+    const value = parseInt(valueInput.value);
+    
+    if (!date || !value || value <= 0) {
+      alert('Please enter both date and reps value');
+      return;
+    }
+    
+    // Add to data
+    const existing = workoutPRData.pullup.find(d => d.date === date);
+    if (existing) {
+      if (value > existing.value) {
+        existing.value = value;
+      } else {
+        alert('This date already has a PR of ' + existing.value + ' reps');
+        return;
+      }
+    } else {
+      workoutPRData.pullup.push({ date, value });
+      workoutPRData.pullup.sort((a, b) => new Date(a.date) - new Date(b.date));
+    }
+    
+    // Save and refresh
+    LS.set('workout_pr_pullup', workoutPRData.pullup);
+    initWorkoutCharts();
+    
+    // Clear inputs
+    valueInput.value = '';
+    alert('Pull Up PR added successfully!');
+  });
+}
+
+if (addBenchBtn) {
+  addBenchBtn.addEventListener('click', () => {
+    const dateInput = document.getElementById('bench-date');
+    const valueInput = document.getElementById('bench-value');
+    
+    const date = dateInput.value;
+    const value = parseFloat(valueInput.value);
+    
+    if (!date || !value || value <= 0) {
+      alert('Please enter both date and weight value');
+      return;
+    }
+    
+    // Add to data
+    const existing = workoutPRData.bench.find(d => d.date === date);
+    if (existing) {
+      if (value > existing.value) {
+        existing.value = value;
+      } else {
+        alert('This date already has a PR of ' + existing.value + ' lbs');
+        return;
+      }
+    } else {
+      workoutPRData.bench.push({ date, value });
+      workoutPRData.bench.sort((a, b) => new Date(a.date) - new Date(b.date));
+    }
+    
+    // Save and refresh
+    LS.set('workout_pr_bench', workoutPRData.bench);
+    initWorkoutCharts();
+    
+    // Clear inputs
+    valueInput.value = '';
+    alert('Bench Press PR added successfully!');
+  });
+}
+
+if (addLegpressBtn) {
+  addLegpressBtn.addEventListener('click', () => {
+    const dateInput = document.getElementById('legpress-date');
+    const valueInput = document.getElementById('legpress-value');
+    
+    const date = dateInput.value;
+    const value = parseFloat(valueInput.value);
+    
+    if (!date || !value || value <= 0) {
+      alert('Please enter both date and weight value');
+      return;
+    }
+    
+    // Add to data
+    const existing = workoutPRData.legpress.find(d => d.date === date);
+    if (existing) {
+      if (value > existing.value) {
+        existing.value = value;
+      } else {
+        alert('This date already has a PR of ' + existing.value + ' lbs');
+        return;
+      }
+    } else {
+      workoutPRData.legpress.push({ date, value });
+      workoutPRData.legpress.sort((a, b) => new Date(a.date) - new Date(b.date));
+    }
+    
+    // Save and refresh
+    LS.set('workout_pr_legpress', workoutPRData.legpress);
+    initWorkoutCharts();
+    
+    // Clear inputs
+    valueInput.value = '';
+    alert('Leg Press PR added successfully!');
+  });
+}
+
+// Weight Tracker
+const weightData = LS.get('weight_data', []);
+let weightChart;
+
+function initWeightChart() {
+  const weightCanvas = document.getElementById('weight-chart');
+  if (!weightCanvas) return;
+  
+  if (weightChart) weightChart.destroy();
+  
+  weightChart = new Chart(weightCanvas, {
+    type: 'line',
+    data: {
+      labels: weightData.map(d => new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })),
+      datasets: [{
+        label: 'Weight (lbs)',
+        data: weightData.map(d => d.weight),
+        borderColor: 'rgba(30,120,255,1)',
+        backgroundColor: 'rgba(30,120,255,0.1)',
+        borderWidth: 3,
+        tension: 0.3,
+        fill: true,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: 'rgba(30,120,255,1)'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (context) => `${context.parsed.y} lbs`
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: false,
+          ticks: {
+            callback: (value) => value + ' lbs'
+          }
+        }
+      }
+    }
+  });
+}
+
+// Initialize weight chart
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initWeightChart);
+} else {
+  initWeightChart();
+}
+
+// Add Weight Entry
+const addWeightBtn = document.getElementById('add-weight-btn');
+if (addWeightBtn) {
+  addWeightBtn.addEventListener('click', () => {
+    const dateInput = document.getElementById('weight-date');
+    const valueInput = document.getElementById('weight-value');
+    
+    const date = dateInput.value;
+    const weight = parseFloat(valueInput.value);
+    
+    if (!date || !weight || weight <= 0) {
+      alert('Please enter both date and weight value');
+      return;
+    }
+    
+    // Check if date exists
+    const existingIndex = weightData.findIndex(d => d.date === date);
+    if (existingIndex !== -1) {
+      if (confirm(`Replace existing weight of ${weightData[existingIndex].weight} lbs for this date?`)) {
+        weightData[existingIndex].weight = weight;
+      } else {
+        return;
+      }
+    } else {
+      weightData.push({ date, weight });
+      weightData.sort((a, b) => new Date(a.date) - new Date(b.date));
+    }
+    
+    // Save and refresh
+    LS.set('weight_data', weightData);
+    initWeightChart();
+    
+    // Clear inputs
+    valueInput.value = '';
+    alert('Weight added successfully!');
+  });
+}
+
+// Export Weight Data
+const exportWeightBtn = document.getElementById('export-weight-btn');
+if (exportWeightBtn) {
+  exportWeightBtn.addEventListener('click', () => {
+    if (weightData.length === 0) {
+      alert('No weight data to export');
+      return;
+    }
+    
+    const rows = [['Date', 'Weight (lbs)']];
+    weightData.forEach(d => {
+      rows.push([d.date, d.weight]);
+    });
+    
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'weight_data.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
+// Weight Chart Blur Toggle
+const showWeightBtn = document.getElementById('show-weight-btn');
+const weightChartContainer = document.getElementById('weight-chart-container');
+if (showWeightBtn && weightChartContainer) {
+  let weightVisible = false;
+  
+  // Always start blurred for privacy
+  weightChartContainer.classList.add('weight-chart-blurred');
+  showWeightBtn.textContent = 'Show Chart';
+  
+  // Toggle on click
+  showWeightBtn.addEventListener('click', () => {
+    weightVisible = !weightVisible;
+    weightChartContainer.classList.toggle('weight-chart-blurred');
+    showWeightBtn.textContent = weightVisible ? 'Hide Chart' : 'Show Chart';
+  });
+}
+
 // Reflections autosave
 const reflections = document.getElementById('reflections');
 if (reflections) {
@@ -216,148 +782,412 @@ if (document.readyState === 'loading') {
   initQuartersTab();
 }
 
-// Net worth data handling
-let nwData = LS.get('networth', []);
-const nwDate = document.getElementById('nw-date');
-const nwValue = document.getElementById('nw-value');
-const addNwBtn = document.getElementById('add-nw');
-const exportBtn = document.getElementById('export-csv');
-const nwChange = document.getElementById('nw-change');
-
-function saveNw(){ LS.set('networth', nwData); }
-
-function formatCurrency(n){ return Number(n).toLocaleString(undefined,{style:'currency',currency:'USD'}); }
-
-function updateNwStats(){
-  if(nwData.length<1){ nwChange.textContent = 'No data'; return }
-  const last = nwData[nwData.length-1].value;
-  if(nwData.length<2){ const txt = `${formatCurrency(last)} — no previous point`; nwChange.textContent = txt; return }
-  const prev = nwData[nwData.length-2].value;
-  const pct = ((last - prev)/Math.abs(prev||1))*100;
-  const sign = pct>=0?'+':'';
-  const txt = `${formatCurrency(last)} (${sign}${pct.toFixed(2)}% from last)`;
-  nwChange.textContent = txt;
-}
-
-// Chart.js setup
-let nwChart = null;
-
-function initChart() {
-  const canvas = document.getElementById('nw-chart');
-  if (!canvas) return;
-  
-  const ctx = canvas.getContext('2d');
-  nwChart = new Chart(ctx, {
-    type: 'line',
-    data: { 
-      labels: nwData.map(d=>d.date), 
-      datasets:[{
-        label:'Net Worth',
-        data:nwData.map(d=>d.value),
-        borderColor:'rgba(30,120,255,0.9)',
-        backgroundColor:'rgba(30,120,255,0.12)',
-        tension:0.25,
-        pointRadius:5,
-        borderWidth: 2
-      }] 
-    },
-    options: {
-      responsive:true,
-      maintainAspectRatio:false,
-      scales:{
-        x:{ticks:{maxRotation:0}},
-        y:{beginAtZero:false}
-      },
-      plugins: {legend:{display:false}},
-      elements: {point:{radius:5}}
-    }
-  });
-  
-  updateNwStats();
-}
-
-// Initialize when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initChart);
-} else {
-  initChart();
-}
-
-function refreshChart(){
-  if (!nwChart) {
-    initChart();
+// Planner Tab - Dynamic Day Generation
+function initPlannerTab() {
+  const plannerContainer = document.getElementById('planner-days-container');
+  if (!plannerContainer) {
+    console.log('planner-days-container not found');
     return;
   }
-  nwChart.data.labels = nwData.map(d=>d.date);
-  nwChart.data.datasets[0].data = nwData.map(d=>d.value);
-  nwChart.update();
-  try{ nwChart.resize(); }catch(e){}
-  updateNwStats();
-}
 
-addNwBtn.addEventListener('click', ()=>{
-  const date = nwDate.value || new Date().toISOString().slice(0,10);
-  const val = parseFloat(nwValue.value);
-  if(isNaN(val)){ alert('Enter a valid number for net worth'); return }
-  nwData.push({date, value: val});
-  saveNw();
-  refreshChart();
-  nwValue.value='';
-  nwDate.value='';
-});
+  console.log('Initializing planner tab...');
 
-exportBtn.addEventListener('click', ()=>{
-  // Create CSV string
-  const headers = ['date','net_worth'];
-  const rows = nwData.map(d=>`${d.date},${d.value}`);
-  const csv = [headers.join(','), ...rows].join('\n');
-  const blob = new Blob([csv], {type:'text/csv'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'networth.csv';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-});
-
-// DASHBOARD charts (read-only) - only initialize if dashboard elements exist
-function initDashboardCharts(){
-  const pieEl = document.getElementById('goals-pie-chart');
-  if(pieEl){
-    const pieCtx = pieEl.getContext('2d');
-    window.goalsPie = new Chart(pieCtx, {
-      type: 'pie',
-      data: { labels: [], datasets:[{data:[40,35,25],backgroundColor:['#1e78ff','#00c2ff','#57e389'],borderWidth:0}] },
-      options: {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}}}
+  // Get today's date
+  const today = new Date();
+  const todayDayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
+  
+  // Clear existing content
+  plannerContainer.innerHTML = '';
+  
+  // Track if we've added the "Next Week" divider
+  let nextWeekDividerAdded = false;
+  
+  // Generate 7 days starting from today
+  for (let i = 0; i < 7; i++) {
+    const currentDate = new Date(today);
+    currentDate.setDate(today.getDate() + i);
+    const currentDayOfWeek = currentDate.getDay();
+    
+    // Add divider when transitioning to Monday (day 1)
+    // Only add once when we hit the first Monday after starting day
+    if (!nextWeekDividerAdded && i > 0 && currentDayOfWeek === 1 && todayDayOfWeek !== 1) {
+      const divider = document.createElement('div');
+      divider.className = 'planner-divider';
+      divider.textContent = '— Next Week —';
+      plannerContainer.appendChild(divider);
+      nextWeekDividerAdded = true;
+    }
+    
+    // Format the date
+    const dayName = currentDate.toLocaleDateString('en-US', { weekday: 'long' });
+    const monthName = currentDate.toLocaleDateString('en-US', { month: 'short' });
+    const dayNumber = currentDate.getDate();
+    
+    // Create storage keys with date
+    const dateKey = `planner_${currentDate.getFullYear()}_${currentDate.getMonth()}_${currentDate.getDate()}`;
+    const examToggleKey = `${dateKey}_exam_toggle`;
+    const examNameKey = `${dateKey}_exam_name`;
+    const homeworkKey = `${dateKey}_homework`;
+    
+    // Create day card
+    const card = document.createElement('div');
+    card.className = 'planner-day-card';
+    card.dataset.date = dateKey;
+    
+    // Header with title and exam toggle
+    const header = document.createElement('div');
+    header.className = 'planner-day-header';
+    
+    const title = document.createElement('h3');
+    title.textContent = `${dayName} - ${monthName}. ${dayNumber}`;
+    
+    // Exam toggle
+    const examToggleContainer = document.createElement('div');
+    examToggleContainer.className = 'exam-toggle-container';
+    
+    const examLabel = document.createElement('span');
+    examLabel.className = 'exam-toggle-label';
+    examLabel.textContent = 'Exam';
+    
+    const toggleLabel = document.createElement('label');
+    toggleLabel.className = 'toggle-switch';
+    
+    const toggleInput = document.createElement('input');
+    toggleInput.type = 'checkbox';
+    toggleInput.dataset.key = examToggleKey;
+    const savedToggle = LS.get(examToggleKey, false);
+    toggleInput.checked = savedToggle;
+    
+    const toggleSlider = document.createElement('span');
+    toggleSlider.className = 'toggle-slider';
+    
+    toggleLabel.appendChild(toggleInput);
+    toggleLabel.appendChild(toggleSlider);
+    examToggleContainer.appendChild(examLabel);
+    examToggleContainer.appendChild(toggleLabel);
+    
+    header.appendChild(title);
+    header.appendChild(examToggleContainer);
+    card.appendChild(header);
+    
+    // Exam input (conditional)
+    const examInputContainer = document.createElement('div');
+    examInputContainer.className = 'exam-input-container';
+    examInputContainer.style.display = savedToggle ? 'block' : 'none';
+    
+    const examInput = document.createElement('input');
+    examInput.type = 'text';
+    examInput.className = 'exam-input';
+    examInput.placeholder = 'Exam name';
+    examInput.dataset.key = examNameKey;
+    const savedExamName = LS.get(examNameKey, '');
+    if (savedExamName) examInput.value = savedExamName;
+    
+    examInput.addEventListener('input', (e) => {
+      if (!isClearing) LS.set(examNameKey, e.target.value);
     });
-  }
-}
-
-// initialize immediately in case DOM is already parsed
-try{ initDashboardCharts(); }catch(e){ document.addEventListener('DOMContentLoaded', ()=> initDashboardCharts()); }
-
-// Net Worth Blur Toggle
-const revealCheckbox = document.getElementById('reveal-nw');
-const nwContent = document.getElementById('nw-content');
-
-if(revealCheckbox && nwContent){
-  // Load saved state (default: blurred/unchecked)
-  const isRevealed = LS.get('nw_revealed', false);
-  revealCheckbox.checked = isRevealed;
-  if(!isRevealed){
-    nwContent.classList.add('blurred');
+    
+    examInputContainer.appendChild(examInput);
+    card.appendChild(examInputContainer);
+    
+    // Toggle exam input visibility
+    toggleInput.addEventListener('change', (e) => {
+      if (!isClearing) {
+        LS.set(examToggleKey, e.target.checked);
+        examInputContainer.style.display = e.target.checked ? 'block' : 'none';
+      }
+    });
+    
+    // Homework section
+    const homeworkSection = document.createElement('div');
+    homeworkSection.className = 'homework-section';
+    
+    // Get global classes list
+    const classesKey = 'homework_classes';
+    
+    function renderHomework() {
+      homeworkSection.innerHTML = '';
+      let currentHomework = LS.get(homeworkKey, []);
+      let availableClasses = LS.get(classesKey, []);
+      
+      // Migrate old string format to new object format
+      let needsMigration = false;
+      currentHomework = currentHomework.map(hw => {
+        if (typeof hw === 'string') {
+          needsMigration = true;
+          return { text: hw, checked: false, class: null };
+        }
+        // Ensure class property exists
+        if (!hw.hasOwnProperty('class')) {
+          hw.class = null;
+        }
+        return hw;
+      });
+      
+      if (needsMigration) {
+        LS.set(homeworkKey, currentHomework);
+      }
+      
+      currentHomework.forEach((hw, index) => {
+        const hwItem = document.createElement('div');
+        hwItem.className = 'homework-item';
+        hwItem.draggable = true;
+        hwItem.dataset.index = index;
+        
+        // Drag handle
+        const dragHandle = document.createElement('div');
+        dragHandle.className = 'drag-handle';
+        dragHandle.innerHTML = '⋮⋮';
+        dragHandle.title = 'Drag to reorder';
+        
+        // Drag events
+        hwItem.addEventListener('dragstart', (e) => {
+          hwItem.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/html', hwItem.innerHTML);
+        });
+        
+        hwItem.addEventListener('dragend', (e) => {
+          hwItem.classList.remove('dragging');
+        });
+        
+        hwItem.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          const draggingItem = homeworkSection.querySelector('.dragging');
+          if (draggingItem && draggingItem !== hwItem) {
+            const allItems = [...homeworkSection.querySelectorAll('.homework-item')];
+            const draggingIndex = allItems.indexOf(draggingItem);
+            const targetIndex = allItems.indexOf(hwItem);
+            
+            if (draggingIndex < targetIndex) {
+              hwItem.parentNode.insertBefore(draggingItem, hwItem.nextSibling);
+            } else {
+              hwItem.parentNode.insertBefore(draggingItem, hwItem);
+            }
+          }
+        });
+        
+        hwItem.addEventListener('drop', (e) => {
+          e.preventDefault();
+          // Save new order to localStorage
+          const allItems = [...homeworkSection.querySelectorAll('.homework-item')];
+          const homework = LS.get(homeworkKey, []);
+          const newOrder = allItems.map(item => {
+            const oldIndex = parseInt(item.dataset.index);
+            return homework[oldIndex];
+          });
+          LS.set(homeworkKey, newOrder);
+          renderHomework();
+        });
+        
+        // Checkbox
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'homework-checkbox';
+        checkbox.checked = hw.checked || false;
+        checkbox.addEventListener('change', (e) => {
+          if (!isClearing) {
+            const homework = LS.get(homeworkKey, []);
+            homework[index].checked = e.target.checked;
+            LS.set(homeworkKey, homework);
+            // Update text styling
+            hwInput.style.textDecoration = e.target.checked ? 'line-through' : 'none';
+            hwInput.style.opacity = e.target.checked ? '0.6' : '1';
+            // Refresh dashboard if this is today
+            loadTodaysAssignments();
+          }
+        });
+        
+        const hwInput = document.createElement('input');
+        hwInput.type = 'text';
+        hwInput.className = 'homework-input';
+        hwInput.placeholder = 'Homework item';
+        hwInput.value = hw.text || '';
+        hwInput.style.textDecoration = hw.checked ? 'line-through' : 'none';
+        hwInput.style.opacity = hw.checked ? '0.6' : '1';
+        
+        hwInput.addEventListener('input', (e) => {
+          if (!isClearing) {
+            const homework = LS.get(homeworkKey, []);
+            homework[index].text = e.target.value;
+            LS.set(homeworkKey, homework);
+          }
+        });
+        
+        // Class selector dropdown
+        const classSelector = document.createElement('select');
+        classSelector.className = 'homework-class-selector';
+        
+        // Add "No class" option
+        const noClassOption = document.createElement('option');
+        noClassOption.value = '';
+        noClassOption.textContent = 'No class';
+        classSelector.appendChild(noClassOption);
+        
+        // Add separator
+        const separator = document.createElement('option');
+        separator.disabled = true;
+        separator.textContent = '────────';
+        classSelector.appendChild(separator);
+        
+        // Add available classes
+        availableClasses.forEach(className => {
+          const option = document.createElement('option');
+          option.value = className;
+          option.textContent = className;
+          classSelector.appendChild(option);
+        });
+        
+        // Set current value
+        classSelector.value = hw.class || '';
+        
+        classSelector.addEventListener('change', (e) => {
+          if (!isClearing) {
+            const homework = LS.get(homeworkKey, []);
+            homework[index].class = e.target.value || null;
+            LS.set(homeworkKey, homework);
+          }
+        });
+        
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-homework-btn';
+        deleteBtn.textContent = '×';
+        deleteBtn.addEventListener('click', () => {
+          const homework = LS.get(homeworkKey, []);
+          homework.splice(index, 1);
+          LS.set(homeworkKey, homework);
+          renderHomework();
+        });
+        
+        hwItem.appendChild(checkbox);
+        hwItem.appendChild(hwInput);
+        hwItem.appendChild(classSelector);
+        hwItem.appendChild(deleteBtn);
+        hwItem.appendChild(dragHandle);
+        homeworkSection.appendChild(hwItem);
+      });
+      
+      // Add homework button
+      const addBtn = document.createElement('button');
+      addBtn.className = 'add-homework-btn';
+      addBtn.textContent = '+ Add Homework';
+      addBtn.addEventListener('click', () => {
+        const homework = LS.get(homeworkKey, []);
+        homework.push({ text: '', checked: false, class: null });
+        LS.set(homeworkKey, homework);
+        renderHomework();
+      });
+      
+      homeworkSection.appendChild(addBtn);
+    }
+    
+    renderHomework();
+    card.appendChild(homeworkSection);
+    plannerContainer.appendChild(card);
   }
   
-  // Toggle blur on checkbox change
-  revealCheckbox.addEventListener('change', (e) => {
-    const revealed = e.target.checked;
-    LS.set('nw_revealed', revealed);
-    if(revealed){
-      nwContent.classList.remove('blurred');
-    } else {
-      nwContent.classList.add('blurred');
+  console.log('Planner tab initialized successfully');
+}
+
+// Initialize planner when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initPlannerTab);
+} else {
+  initPlannerTab();
+}
+
+// Global Class Management Buttons
+const addClassBtn = document.getElementById('add-class-btn');
+const manageClassesBtn = document.getElementById('manage-classes-btn');
+const classesKey = 'homework_classes';
+
+if (addClassBtn) {
+  addClassBtn.addEventListener('click', () => {
+    const className = prompt('Enter class name:');
+    if (className && className.trim()) {
+      let classes = LS.get(classesKey, []);
+      if (!classes.includes(className.trim())) {
+        classes.push(className.trim());
+        LS.set(classesKey, classes);
+        // Refresh planner to update all dropdowns
+        initPlannerTab();
+      } else {
+        alert('Class already exists!');
+      }
+    }
+  });
+}
+
+if (manageClassesBtn) {
+  manageClassesBtn.addEventListener('click', () => {
+    let classes = LS.get(classesKey, []);
+    if (classes.length === 0) {
+      alert('No classes to manage. Add a class first using the + button.');
+      return;
+    }
+    
+    const classToDelete = prompt('Enter class name to delete:\n\n' + classes.join('\n'));
+    if (classToDelete && classes.includes(classToDelete)) {
+      if (confirm(`Delete class "${classToDelete}"? This will unassign it from all homework items.`)) {
+        classes = classes.filter(c => c !== classToDelete);
+        LS.set(classesKey, classes);
+        
+        // Unassign from all homework items across all days
+        const storageKeys = Object.keys(localStorage);
+        storageKeys.forEach(key => {
+          if (key.includes('planner_') && key.endsWith('_homework')) {
+            let dayHomework = LS.get(key, []);
+            dayHomework = dayHomework.map(hw => {
+              if (hw.class === classToDelete) {
+                hw.class = null;
+              }
+              return hw;
+            });
+            LS.set(key, dayHomework);
+          }
+        });
+        
+        // Refresh planner to update all dropdowns
+        initPlannerTab();
+      }
+    }
+  });
+}
+
+// Update Planner Button - Remove past days
+const updatePlannerBtn = document.getElementById('update-planner');
+if (updatePlannerBtn) {
+  updatePlannerBtn.addEventListener('click', () => {
+    if (confirm('Remove all past day sections? Today and future days will remain.')) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Reset to start of day
+      
+      // Get all day cards
+      const dayCards = document.querySelectorAll('.planner-day-card');
+      
+      dayCards.forEach(card => {
+        const dateKey = card.dataset.date;
+        if (dateKey) {
+          // Parse the date from the key format: planner_YYYY_M_D
+          const parts = dateKey.split('_');
+          const cardDate = new Date(parseInt(parts[1]), parseInt(parts[2]), parseInt(parts[3]));
+          
+          // If card date is before today, remove it and all related data
+          if (cardDate < today) {
+            // Remove all localStorage keys for this day
+            localStorage.removeItem(dateKey);
+            localStorage.removeItem(dateKey + '_exam_toggle');
+            localStorage.removeItem(dateKey + '_exam_name');
+            localStorage.removeItem(dateKey + '_homework');
+            card.remove();
+          }
+        }
+      });
+      
+      // Reinitialize to regenerate days
+      initPlannerTab();
+      
+      console.log('Past planner days removed');
     }
   });
 }
@@ -519,9 +1349,11 @@ if (clearDayBtn) {
 
 // Dark Mode Toggle
 const darkModeToggle = document.getElementById('dark-mode-toggle');
+console.log('Dark mode button found:', darkModeToggle);
 if (darkModeToggle) {
   // Load saved dark mode preference
   const isDarkMode = LS.get('dark_mode', false);
+  console.log('Saved dark mode preference:', isDarkMode);
   if (isDarkMode) {
     document.body.classList.add('dark-mode');
     darkModeToggle.textContent = '☀️ Toggle Light Mode';
@@ -529,7 +1361,9 @@ if (darkModeToggle) {
   
   // Toggle dark mode on button click
   darkModeToggle.addEventListener('click', () => {
+    console.log('Dark mode button clicked!');
     const isCurrentlyDark = document.body.classList.toggle('dark-mode');
+    console.log('Is now dark mode:', isCurrentlyDark);
     LS.set('dark_mode', isCurrentlyDark);
     
     // Update button text
@@ -539,6 +1373,8 @@ if (darkModeToggle) {
       darkModeToggle.textContent = '🌙 Toggle Dark Mode';
     }
   });
+} else {
+  console.error('Dark mode button NOT found!');
 }
 
 // Done

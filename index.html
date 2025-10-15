@@ -22,6 +22,7 @@
       <button class="tab" data-tab="day">Day</button>
       <button class="tab" data-tab="week">Week</button>
       <button class="tab" data-tab="quarter">Quarter</button>
+      <button class="tab planner-tab" data-tab="planner">Planner</button>
     </nav>
 
     <div class="content-wrapper">
@@ -30,52 +31,100 @@
       <section id="dashboard" class="tab-content card">
         <h2>Dashboard</h2>
         <div class="dashboard-vertical">
-          <!-- Net Worth Tracker - Local Input with Chart -->
-          <div class="networth card">
-            <div class="nw-header">
-              <h3>Net Worth Tracker</h3>
-              <div class="nw-reveal-toggle">
-                <label for="reveal-nw">Reveal Net Worth</label>
-                <input type="checkbox" id="reveal-nw">
+          
+          <!-- Today's Assignments -->
+          <div class="todays-assignments card">
+            <h3>Today's Assignments</h3>
+            <div id="todays-assignments-list">
+              <!-- Dynamically populated by JavaScript -->
+            </div>
+          </div>
+          
+          <!-- Workout PR Tracker -->
+          <div class="workout-tracker card">
+            <div class="workout-header">
+              <h3>Workout PR Tracker</h3>
+              <div class="workout-actions">
+                <input type="file" id="workout-csv-input" accept=".csv" style="display:none;">
+                <button id="import-workout-btn">Import Workout Data</button>
+                <button id="export-workout-btn">Export Workout PRs</button>
               </div>
             </div>
-            <div class="nw-content" id="nw-content">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
-                <label>Date
-                  <input type="date" id="nw-date">
-                </label>
-                <label>Net Worth ($)
-                  <input type="number" id="nw-value" step="0.01" placeholder="50000.00">
-                </label>
+            
+            <!-- Three PR Graphs -->
+            <div class="workout-graphs">
+              <!-- Pull Up PR -->
+              <div class="workout-pr-card">
+                <div class="pr-current">
+                  <span class="pr-label">Pull Up PR</span>
+                  <span class="pr-value" id="pullup-pr">--</span>
+                  <span class="pr-unit">reps</span>
+                </div>
+                <div class="pr-manual-entry">
+                  <input type="date" id="pullup-date" class="pr-date-input">
+                  <input type="number" id="pullup-value" class="pr-value-input" placeholder="PR" min="0">
+                  <button id="add-pullup-pr" class="add-pr-btn">Add</button>
+                </div>
+                <div style="height:200px;position:relative;">
+                  <canvas id="pullup-chart"></canvas>
+                </div>
               </div>
-              <div class="nw-actions">
-                <button id="add-nw">Add Data Point</button>
-                <button id="export-csv">Export to CSV</button>
+              
+              <!-- Isolateral Bench Press PR -->
+              <div class="workout-pr-card">
+                <div class="pr-current">
+                  <span class="pr-label">Isolateral Bench Press PR</span>
+                  <span class="pr-value" id="bench-pr">--</span>
+                  <span class="pr-unit">lbs</span>
+                </div>
+                <div class="pr-manual-entry">
+                  <input type="date" id="bench-date" class="pr-date-input">
+                  <input type="number" id="bench-value" class="pr-value-input" placeholder="PR" min="0">
+                  <button id="add-bench-pr" class="add-pr-btn">Add</button>
+                </div>
+                <div style="height:200px;position:relative;">
+                  <canvas id="bench-chart"></canvas>
+                </div>
               </div>
-              <div class="nw-stats" style="margin:12px 0;">
-                <span id="nw-change">No data yet - add your first data point above</span>
-              </div>
-              <div style="height:300px;position:relative;">
-                <canvas id="nw-chart"></canvas>
+              
+              <!-- Leg Press PR -->
+              <div class="workout-pr-card">
+                <div class="pr-current">
+                  <span class="pr-label">Leg Press PR</span>
+                  <span class="pr-value" id="legpress-pr">--</span>
+                  <span class="pr-unit">lbs</span>
+                </div>
+                <div class="pr-manual-entry">
+                  <input type="date" id="legpress-date" class="pr-date-input">
+                  <input type="number" id="legpress-value" class="pr-value-input" placeholder="PR" min="0">
+                  <button id="add-legpress-pr" class="add-pr-btn">Add</button>
+                </div>
+                <div style="height:200px;position:relative;">
+                  <canvas id="legpress-chart"></canvas>
+                </div>
               </div>
             </div>
           </div>
-
-          <!-- Goals Pie Chart (full width) -->
-          <div class="card goals-pie-full">
-            <h3>Goals Tracker</h3>
-            <div style="height:300px;display:flex;align-items:center;justify-content:center;">
-              <canvas id="goals-pie-chart"></canvas>
+          
+          <!-- Weight Tracker -->
+          <div class="weight-tracker card">
+            <div class="weight-header">
+              <h3>Gains</h3>
+              <div class="weight-actions">
+                <button id="show-weight-btn" class="show-weight-btn">Show Chart</button>
+                <button id="export-weight-btn" class="export-weight-btn">Export Weight Data</button>
+              </div>
             </div>
-          </div>
-
-          <!-- Google Sheet Embed (full width) - NOW EDITABLE! -->
-          <div class="card sheet-embed">
-            <h3>Notes / Data Backup (Google Sheet)</h3>
-            <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">
-              ✏️ Click in the sheet below to edit directly! Data saves automatically to Google Drive.
-            </p>
-            <iframe src="https://docs.google.com/spreadsheets/d/1EvJXcNCbLcK9PxF3HsVdgb731RSIvYmxMY8XKBMDlDM/edit?rm=minimal&embedded=true" style="width:100%;height:600px;border:1px solid #e5e7eb;border-radius:12px;"></iframe>
+            
+            <div class="weight-entry">
+              <input type="date" id="weight-date" class="weight-date-input">
+              <input type="number" id="weight-value" class="weight-value-input" placeholder="Weight (lbs)" min="0" step="0.1">
+              <button id="add-weight-btn" class="add-weight-btn">Add</button>
+            </div>
+            
+            <div id="weight-chart-container" class="weight-chart-blurred" style="height:300px;position:relative;margin-top:18px;">
+              <canvas id="weight-chart"></canvas>
+            </div>
           </div>
         </div>
       </section>
@@ -194,6 +243,30 @@
         <h2>Quarter</h2>
         <div id="quarters-container">
           <!-- Quarters will be dynamically generated by JavaScript -->
+        </div>
+      </section>
+
+      <!-- Planner Tab -->
+      <section id="planner" class="tab-content card">
+        <div class="planner-header">
+          <h2>Planner</h2>
+          <div class="planner-controls">
+            <button id="add-class-btn" class="planner-control-btn" title="Add new class">
+              <span class="btn-icon">+</span>
+            </button>
+            <button id="manage-classes-btn" class="planner-control-btn" title="Manage classes">
+              <span class="btn-icon">⋯</span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Update Button -->
+        <button id="update-planner" style="margin-bottom:18px;padding:10px 20px;background:rgba(30,120,255,1);color:#fff;border:0;border-radius:12px;cursor:pointer;box-shadow:0 4px 12px rgba(30,120,255,0.3);font-weight:600;">
+          Update
+        </button>
+        
+        <div id="planner-days-container">
+          <!-- Day sections will be dynamically generated by JavaScript -->
         </div>
       </section>
 
