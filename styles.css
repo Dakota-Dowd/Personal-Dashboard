@@ -2,12 +2,16 @@
   --bg: #f4f6f8;
   --card:#fff;
   --blue: 30,120,255;
+  --family-accent: 233,79,124; /* #e94f7c pinkish red */
   --radius:14px;
   --text-primary: #0b1220;
   --text-secondary: #334155;
   --text-muted: #64748b;
   --border: rgba(16,24,40,0.12);
   --input-bg: #fff;
+}
+body.family-mode {
+  --blue: var(--family-accent);
 }
 
 /* Dark mode variables */
@@ -407,7 +411,8 @@ h2, h3 {
   background:var(--card-bg);
   border:1px solid var(--border);
   border-radius:12px;
-  box-shadow:0 8px 24px rgba(0,0,0,0.15);
+  box-shadow:0 8px 24px rgba(0,0,0,0.3);
+  backdrop-filter:blur(10px);
   min-width:200px;
   z-index:1000;
   overflow:hidden;
@@ -845,6 +850,13 @@ textarea{min-height:160px;resize:vertical}
 }
 
 .footer{text-align:center;color:#94a3b8;margin-top:20px}
+
+/* Hide right sidebar on smaller screens */
+@media(max-width:900px){
+  .content-wrapper{grid-template-columns:1fr}
+  .calendar-sidebar{display:none}
+}
+
 @media(min-width:880px){
   .main{grid-template-columns:1fr}
   .financial-grid{grid-template-columns:1fr}

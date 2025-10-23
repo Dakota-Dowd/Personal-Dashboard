@@ -12,6 +12,9 @@ const quoteEl = document.getElementById('quote');
 const tabs = Array.from(document.querySelectorAll('.tab'));
 const tabContents = Array.from(document.querySelectorAll('.tab-content'));
 
+// App Mode (personal | family) - defaults to personal on each reload
+let currentMode = 'personal';
+
 // Initialize clock and greeting
 function updateClock(){
   const now = new Date();
@@ -39,8 +42,59 @@ function setActiveTab(name){
 }
 
 tabs.forEach(t => t.addEventListener('click', ()=> setActiveTab(t.dataset.tab)));
-// Default to saved or dashboard
-setActiveTab(LS.get('activeTab','dashboard'));
+// Default to saved or dashboard, but force personal if saved is a family tab
+(() => {
+  const saved = LS.get('activeTab','dashboard');
+  const initial = (typeof saved === 'string' && saved.startsWith('family-')) ? 'dashboard' : saved;
+  setActiveTab(initial);
+})();
+
+// Mode UI helpers
+
+function updateAppModeUI() {
+  const show = (selector) => { const el = document.querySelector(selector); if (el) el.style.display = ''; };
+  const hide = (selector) => { const el = document.querySelector(selector); if (el) el.style.display = 'none'; };
+  if (currentMode === 'family') {
+    document.body.classList.add('family-mode');
+    // Hide personal tabs
+    hide('.tab[data-tab="dashboard"]');
+    hide('.tab[data-tab="week"]');
+    hide('.tab[data-tab="quarter"]');
+    hide('.tab[data-tab="day"]');
+    hide('.tab[data-tab="planner"]');
+    // Show family tabs
+    show('.tab[data-tab="family-dashboard"]');
+    show('.tab[data-tab="family-week"]');
+    show('.tab[data-tab="family-quarter"]');
+    // Switch active to family dashboard
+    setActiveTab('family-dashboard');
+    const label = document.getElementById('app-mode-toggle-text');
+    if (label) label.textContent = 'Switch to Personal Mode';
+  } else {
+    document.body.classList.remove('family-mode');
+    // Show personal tabs
+    show('.tab[data-tab="dashboard"]');
+    show('.tab[data-tab="week"]');
+    show('.tab[data-tab="quarter"]');
+    show('.tab[data-tab="day"]');
+    show('.tab[data-tab="planner"]');
+    // Hide family tabs
+    hide('.tab[data-tab="family-dashboard"]');
+    hide('.tab[data-tab="family-week"]');
+    hide('.tab[data-tab="family-quarter"]');
+    // Switch active to personal dashboard
+    setActiveTab('dashboard');
+    const label = document.getElementById('app-mode-toggle-text');
+    if (label) label.textContent = 'Switch to Family Mode';
+  }
+  const settingsDropdown = document.getElementById('settings-dropdown');
+  if (settingsDropdown) settingsDropdown.style.display = 'none';
+}
+
+function setMode(mode) {
+  currentMode = mode === 'family' ? 'family' : 'personal';
+  updateAppModeUI();
+}
 
 // Flag to prevent auto-save during programmatic clearing
 let isClearing = false;
@@ -796,14 +850,28 @@ function initPlannerTab() {
   const today = new Date();
   const todayDayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
   
+  // Check if extended view is enabled
+  const isExtendedView = LS.get('planner_extended_view', false);
+  
+  // Calculate number of days to show
+  let daysToShow = 7; // Default: 7 days from today
+  
+  if (isExtendedView) {
+    // Extended view: show rest of this week + all of next week
+    // Calculate days until end of this week (Saturday)
+    const daysUntilSaturday = (6 - todayDayOfWeek + 7) % 7;
+    // Add 7 days for next full week, plus 1 for today
+    daysToShow = daysUntilSaturday + 7 + 1;
+  }
+  
   // Clear existing content
   plannerContainer.innerHTML = '';
   
   // Track if we've added the "Next Week" divider
   let nextWeekDividerAdded = false;
   
-  // Generate 7 days starting from today
-  for (let i = 0; i < 7; i++) {
+  // Generate days
+  for (let i = 0; i < daysToShow; i++) {
     const currentDate = new Date(today);
     currentDate.setDate(today.getDate() + i);
     const currentDayOfWeek = currentDate.getDay();
@@ -1107,6 +1175,11 @@ if (plannerSettingsBtn && plannerSettingsDropdown) {
     e.stopPropagation();
     const isVisible = plannerSettingsDropdown.style.display === 'block';
     plannerSettingsDropdown.style.display = isVisible ? 'none' : 'block';
+    
+    // Update toggle text when opening dropdown
+    if (!isVisible) {
+      updateViewToggleText();
+    }
   });
 
   // Close dropdown when clicking outside
@@ -1116,6 +1189,30 @@ if (plannerSettingsBtn && plannerSettingsDropdown) {
     }
   });
 }
+
+// Extended View Toggle
+const toggleExtendedViewBtn = document.getElementById('toggle-extended-view');
+const viewToggleText = document.getElementById('view-toggle-text');
+
+function updateViewToggleText() {
+  const isExtendedView = LS.get('planner_extended_view', false);
+  if (viewToggleText) {
+    viewToggleText.textContent = isExtendedView ? 'Show 7 Days' : 'Show Extended View';
+  }
+}
+
+if (toggleExtendedViewBtn) {
+  toggleExtendedViewBtn.addEventListener('click', () => {
+    const currentValue = LS.get('planner_extended_view', false);
+    LS.set('planner_extended_view', !currentValue);
+    updateViewToggleText();
+    initPlannerTab();
+    plannerSettingsDropdown.style.display = 'none';
+  });
+}
+
+// Initialize toggle text on page load
+updateViewToggleText();
 
 // Add Class Popup
 const addClassMenu = document.getElementById('add-class-menu');
@@ -1544,6 +1641,15 @@ if (darkModeToggle) {
   console.error('Dark mode button NOT found!');
 }
 
+// App Mode Toggle (in settings dropdown) - defaults to Personal Mode on reload
+const appModeToggle = document.getElementById('app-mode-toggle');
+if (appModeToggle) {
+  appModeToggle.addEventListener('click', () => {
+    const next = currentMode === 'personal' ? 'family' : 'personal';
+    setMode(next);
+  });
+}
+
 // Upcoming Exams Management
 function loadExams() {
   const examsList = document.getElementById('exams-list');
@@ -1556,14 +1662,26 @@ function loadExams() {
     return;
   }
   
-  // Sort exams by open date
-  exams.sort((a, b) => new Date(a.openDate) - new Date(b.openDate));
+  // Sort exams by close date
+  exams.sort((a, b) => new Date(a.closeDate) - new Date(b.closeDate));
   
   examsList.innerHTML = '';
   
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Reset to start of day for comparison
+  
   exams.forEach((exam, index) => {
+    // Check if exam is currently active (today is between start and end dates)
+    // Parse dates as local dates to avoid timezone issues
+    const openDate = new Date(exam.openDate + 'T00:00:00');
+    const closeDate = new Date(exam.closeDate + 'T00:00:00');
+    
+    const isActive = today >= openDate && today <= closeDate;
+    
     const examItem = document.createElement('div');
-    examItem.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;';
+    const baseStyle = 'display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;';
+    const activeStyle = isActive ? 'box-shadow:0 0 0 3px rgba(255,191,0,0.3);' : '';
+    examItem.style.cssText = baseStyle + activeStyle;
     
     const examInfo = document.createElement('div');
     examInfo.style.cssText = 'flex:1;';
@@ -1574,16 +1692,30 @@ function loadExams() {
     
     const examDates = document.createElement('div');
     examDates.style.cssText = 'font-size:12px;color:var(--text-secondary);';
-    const openDate = new Date(exam.openDate);
-    const closeDate = new Date(exam.closeDate);
-    const openDay = openDate.toLocaleDateString('en-US', { weekday: 'short' });
     const closeDay = closeDate.toLocaleDateString('en-US', { weekday: 'short' });
-    const openFormatted = openDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const closeFormatted = closeDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    examDates.textContent = `${openDay}, ${openFormatted} - ${closeDay}, ${closeFormatted}`;
+    examDates.textContent = `${closeDay}, ${closeFormatted}`;
     
     examInfo.appendChild(examName);
     examInfo.appendChild(examDates);
+    
+    const buttonContainer = document.createElement('div');
+    buttonContainer.style.cssText = 'display:flex;gap:8px;align-items:center;';
+    
+    const editBtn = document.createElement('button');
+    editBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2L6 12H4v-2l7.5-7.5z"/><path d="M10.5 3.5l2 2"/></svg>';
+    editBtn.style.cssText = 'background:transparent;border:0;color:var(--text-muted);cursor:pointer;padding:4px;width:28px;height:28px;line-height:1;border-radius:6px;transition:all 150ms ease;opacity:0.5;display:flex;align-items:center;justify-content:center;';
+    editBtn.addEventListener('mouseover', () => {
+      editBtn.style.background = 'rgba(var(--blue),0.08)';
+      editBtn.style.opacity = '1';
+    });
+    editBtn.addEventListener('mouseout', () => {
+      editBtn.style.background = 'transparent';
+      editBtn.style.opacity = '0.5';
+    });
+    editBtn.addEventListener('click', () => {
+      openEditExamPopup(exam, index);
+    });
     
     const deleteBtn = document.createElement('button');
     deleteBtn.textContent = '×';
@@ -1596,9 +1728,80 @@ function loadExams() {
       }
     });
     
+    buttonContainer.appendChild(editBtn);
+    buttonContainer.appendChild(deleteBtn);
+    
     examItem.appendChild(examInfo);
-    examItem.appendChild(deleteBtn);
+    examItem.appendChild(buttonContainer);
     examsList.appendChild(examItem);
+  });
+}
+
+// Edit Exam Popup
+const editExamPopup = document.getElementById('edit-exam-popup');
+const editExamName = document.getElementById('edit-exam-name');
+const editExamStart = document.getElementById('edit-exam-start');
+const editExamEnd = document.getElementById('edit-exam-end');
+const editExamConfirm = document.getElementById('edit-exam-confirm');
+const editExamCancel = document.getElementById('edit-exam-cancel');
+
+let currentEditIndex = null;
+
+function openEditExamPopup(exam, index) {
+  currentEditIndex = index;
+  editExamName.value = exam.name;
+  editExamStart.value = exam.openDate;
+  editExamEnd.value = exam.closeDate;
+  editExamPopup.style.display = 'flex';
+  editExamName.focus();
+}
+
+if (editExamPopup) {
+  editExamConfirm.addEventListener('click', () => {
+    const examName = editExamName.value.trim();
+    const startDate = editExamStart.value;
+    const endDate = editExamEnd.value;
+
+    if (!examName) {
+      alert('Please enter an exam name');
+      return;
+    }
+
+    if (!startDate || !endDate) {
+      alert('Please select both start and end dates');
+      return;
+    }
+
+    if (new Date(endDate) < new Date(startDate)) {
+      alert('End date must be after start date');
+      return;
+    }
+
+    // Update exam
+    const exams = LS.get('upcoming_exams', []);
+    exams[currentEditIndex] = {
+      name: examName,
+      openDate: startDate,
+      closeDate: endDate
+    };
+
+    LS.set('upcoming_exams', exams);
+    loadExams();
+    editExamPopup.style.display = 'none';
+    currentEditIndex = null;
+  });
+
+  editExamCancel.addEventListener('click', () => {
+    editExamPopup.style.display = 'none';
+    currentEditIndex = null;
+  });
+
+  // Close on overlay click
+  editExamPopup.addEventListener('click', (e) => {
+    if (e.target === editExamPopup) {
+      editExamPopup.style.display = 'none';
+      currentEditIndex = null;
+    }
   });
 }
 
