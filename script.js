@@ -334,7 +334,8 @@ function parseWorkoutCSV(csv) {
     }
     cols.push(current.trim()); // Push last column
     
-    const exercise = cols[exerciseIndex]?.toLowerCase() || '';
+  const exerciseRaw = cols[exerciseIndex] || '';
+  const exercise = exerciseRaw.toLowerCase();
     const dateStr = cols[dateIndex];
     const weight = parseFloat(cols[weightIndex]) || 0;
     const reps = parseInt(cols[repsIndex]) || 0;
@@ -344,7 +345,8 @@ function parseWorkoutCSV(csv) {
     const date = new Date(dateStr).toISOString().split('T')[0]; // YYYY-MM-DD format
     
     // Match exercises (case-insensitive, flexible)
-    if (exercise.includes('pull up') || exercise.includes('pullup')) {
+    // Only count normal Pull Up, not Assisted
+    if ((exercise.includes('pull up') || exercise.includes('pullup')) && !exerciseRaw.toLowerCase().includes('assist')) {
       if (reps > 0) {
         if (!newPRs.pullup[date] || reps > newPRs.pullup[date]) {
           newPRs.pullup[date] = reps;
@@ -1801,6 +1803,43 @@ if (editExamPopup) {
     if (e.target === editExamPopup) {
       editExamPopup.style.display = 'none';
       currentEditIndex = null;
+    }
+  });
+}
+
+
+// LeetCode Problems Tracker logic
+const LEETCODE_KEY = 'leetcode_problems_done';
+const LEETCODE_GOAL = 150;
+const leetcodeCountEl = document.getElementById('leetcode-count');
+const leetcodePlusBtn = document.getElementById('leetcode-plus');
+const leetcodeMinusBtn = document.getElementById('leetcode-minus');
+
+function updateLeetcodeCountDisplay() {
+  let count = LS.get(LEETCODE_KEY, 0);
+  if (typeof count !== 'number' || isNaN(count)) count = 0;
+  leetcodeCountEl.textContent = count;
+}
+
+if (leetcodePlusBtn && leetcodeMinusBtn && leetcodeCountEl) {
+  // Initialize
+  updateLeetcodeCountDisplay();
+  leetcodePlusBtn.addEventListener('click', () => {
+    let count = LS.get(LEETCODE_KEY, 0);
+    if (typeof count !== 'number' || isNaN(count)) count = 0;
+    if (count < LEETCODE_GOAL) {
+      count++;
+      LS.set(LEETCODE_KEY, count);
+      updateLeetcodeCountDisplay();
+    }
+  });
+  leetcodeMinusBtn.addEventListener('click', () => {
+    let count = LS.get(LEETCODE_KEY, 0);
+    if (typeof count !== 'number' || isNaN(count)) count = 0;
+    if (count > 0) {
+      count--;
+      LS.set(LEETCODE_KEY, count);
+      updateLeetcodeCountDisplay();
     }
   });
 }

@@ -58,7 +58,22 @@
               <!-- Dynamically populated by JavaScript -->
             </div>
           </div>
-          
+
+          <!-- LeetCode Problems Tracker -->
+          <div class="leetcode-tracker card">
+            <div class="leetcode-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+              <h3 style="margin:0;">LeetCode Problems</h3>
+              <div class="leetcode-actions" style="display:flex;gap:8px;">
+                <button id="leetcode-minus" class="leetcode-btn" aria-label="Decrease">−</button>
+                <button id="leetcode-plus" class="leetcode-btn" aria-label="Increase">＋</button>
+              </div>
+            </div>
+            <div class="leetcode-progress" style="display:flex;align-items:baseline;gap:8px;justify-content:center;">
+              <span id="leetcode-count" class="leetcode-count" style="font-size:2.2rem;font-weight:700;color:rgba(var(--blue),1);">0</span>
+              <span class="leetcode-denominator">/ 150</span>
+            </div>
+          </div>
+
           <!-- Workout PR Tracker -->
           <div class="workout-tracker card">
             <div class="workout-header">
