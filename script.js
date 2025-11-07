@@ -1,22 +1,39 @@
-// Helpers for localStorage
-const LS = {
-  get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback } },
-  set(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)) }catch(e){}
-  }
-}
+// script.js - Main entry point// script.js - Main entry point
 
-// DOM elements
-const nowEl = document.getElementById('now');
-const greetEl = document.getElementById('greeting');
-const quoteEl = document.getElementById('quote');
-const tabs = Array.from(document.querySelectorAll('.tab'));
-const tabContents = Array.from(document.querySelectorAll('.tab-content'));
+// This file is kept for backwards compatibility and final initialization// This file is kept for backwards compatibility and initialization
 
-// App Mode (personal | family) - defaults to personal on each reload
-let currentMode = 'personal';
+// All functionality has been modularized into separate files in the js/ folder// All functionality has been modularized into separate files in the js/ folder
 
-// Initialize clock and greeting
-function updateClock(){
+
+
+// Note: All modules are loaded via index.html in the correct order:// Note: All modules are loaded via index.html in the correct order:
+
+// 1. quotes.js - Quote data// 1. quotes.js - Quote data
+
+// 2. storage.js - localStorage wrapper and shared state// 2. storage.js - localStorage wrapper and shared state
+
+// 3. main.js - Core app (tabs, clock, settings)// 3. main.js - Core app (tabs, clock, settings)
+
+// 4. dashboard.js - Dashboard features  // 4. dashboard.js - Dashboard features
+
+// 5. trackers.js - Chart-based trackers (workout, weight)// 5. trackers.js - Chart-based trackers (workout, weight)
+
+// 6. tabs.js - Day/Week/Quarter tabs// 6. tabs.js - Day/Week/Quarter tabs
+
+// 7. planner.js - Planner tab// 7. planner.js - Planner tab
+
+// 8. exams.js - Exam management// 8. exams.js - Exam management
+
+// 9. budget.js - Budget tracking// 9. budget.js - Budget tracking
+
+// 10. script.js - This file (final initialization)// 10. script.js - This file (final initialization)
+
+
+
+// Done - all modules loaded// Initialize clock and greeting
+
+console.log('Reflection dashboard fully loaded - all modules initialized');function updateClock(){
+
   const now = new Date();
   const hours = now.getHours();
   const minutes = String(now.getMinutes()).padStart(2,'0');
